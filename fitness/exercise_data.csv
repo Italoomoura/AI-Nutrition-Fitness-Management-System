@@ -1,0 +1,11 @@
+exercise_id,exercise_name,category,intensity,met_value,duration_minutes,source_name,source_code,source_url,estimated_calories
+1,Slow walking,Walking,Light,2.8,30,2024 Adult Compendium,17152,https://pacompendium.com/walking/,102.89999999999998
+2,Moderate walking,Walking,Moderate,3.8,30,2024 Adult Compendium,17190,https://pacompendium.com/walking/,139.64999999999998
+3,Brisk walking,Walking,Moderate,4.8,30,2024 Adult Compendium,17200,https://pacompendium.com/walking/,176.4
+4,Leisure cycling,Cycling,Moderate,4.0,30,2024 Adult Compendium,01010,https://pacompendium.com/bicycling/,147.0
+5,General cycling,Cycling,Vigorous,7.0,30,2024 Adult Compendium,01014,https://pacompendium.com/bicycling/,257.25
+6,Hatha yoga,Yoga,Light,2.3,30,2024 Adult Compendium,02150,https://pacompendium.com/conditioning-exercise/,84.52499999999998
+7,Zumba group class,Dance,Vigorous,6.5,30,2024 Adult Compendium,02310,https://pacompendium.com/conditioning-exercise/,238.875
+8,Moderate calisthenics,Conditioning,Moderate,3.8,30,2024 Adult Compendium,02022,https://pacompendium.com/conditioning-exercise/,139.64999999999998
+9,Vigorous calisthenics,Conditioning,Vigorous,7.5,30,2024 Adult Compendium,02020,https://pacompendium.com/conditioning-exercise/,275.625
+10,Jumping rope,Conditioning,Vigorous,11.0,30,2024 Adult Compendium,02068,https://pacompendium.com/conditioning-exercise/,404.25
