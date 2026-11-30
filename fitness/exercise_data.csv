@@ -1,0 +1,109 @@
+exercise_id,exercise_name,category,intensity,met_value,duration_minutes,source_name,source_code,source_url,estimated_calories
+1,Slow walking,Walking,Light,2.8,30,2024 Adult Compendium,17152,https://pacompendium.com/walking/,102.89999999999998
+2,Moderate walking,Walking,Moderate,3.8,30,2024 Adult Compendium,17190,https://pacompendium.com/walking/,139.64999999999998
+3,Brisk walking,Walking,Moderate,4.8,30,2024 Adult Compendium,17200,https://pacompendium.com/walking/,176.4
+4,Leisure cycling,Cycling,Moderate,4.0,30,2024 Adult Compendium,1010,https://pacompendium.com/bicycling/,147.0
+5,General cycling,Cycling,Vigorous,7.0,30,2024 Adult Compendium,1014,https://pacompendium.com/bicycling/,257.25
+6,Hatha yoga,Yoga,Light,2.3,30,2024 Adult Compendium,2150,https://pacompendium.com/conditioning-exercise/,84.52499999999998
+7,Zumba group class,Dance,Vigorous,6.5,30,2024 Adult Compendium,2310,https://pacompendium.com/conditioning-exercise/,238.875
+8,Moderate calisthenics,Conditioning,Moderate,3.8,30,2024 Adult Compendium,2022,https://pacompendium.com/conditioning-exercise/,139.64999999999998
+9,Vigorous calisthenics,Conditioning,Vigorous,7.5,30,2024 Adult Compendium,2020,https://pacompendium.com/conditioning-exercise/,275.625
+10,Jumping rope,Conditioning,Vigorous,11.0,30,2024 Adult Compendium,2068,https://pacompendium.com/conditioning-exercise/,404.25
+11,Slow jogging,Running,Light,4.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,165.38
+12,Running 5 km/h,Running,Moderate,5.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,202.12
+13,Running 8 km/h,Running,Moderate,8.3,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,305.03
+14,Running 10 km/h,Running,Vigorous,9.8,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,360.15
+15,Running 12 km/h,Running,Vigorous,11.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,422.62
+16,Walking uphill,Walking,Moderate,5.3,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,194.77
+17,Walking downhill,Walking,Light,3.8,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,139.65
+18,Power walking,Walking,Moderate,6.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,220.5
+19,Cycling uphill,Cycling,Vigorous,8.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,312.38
+20,Stationary cycling light,Cycling,Light,3.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,128.62
+21,Stationary cycling moderate,Cycling,Moderate,6.8,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,249.9
+22,Stationary cycling vigorous,Cycling,Vigorous,10.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,385.88
+23,Swimming freestyle slow,Swimming,Moderate,5.8,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,213.15
+24,Swimming freestyle fast,Swimming,Vigorous,9.8,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,360.15
+25,Swimming backstroke,Swimming,Moderate,5.3,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,194.77
+26,Swimming breaststroke,Swimming,Moderate,5.3,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,194.77
+27,Water aerobics,Swimming,Moderate,5.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,202.12
+28,Water jogging,Swimming,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+29,Push-ups,Strength,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+30,Pull-ups,Strength,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+31,Bodyweight squats,Strength,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+32,Lunges,Strength,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+33,Plank,Strength,Moderate,3.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,128.62
+34,Mountain climbers,Conditioning,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+35,Burpees,Conditioning,Vigorous,10.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,367.5
+36,Jumping jacks,Conditioning,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+37,High knees,Conditioning,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+38,Stair climbing,Conditioning,Vigorous,8.8,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,323.4
+39,Stair walking,Conditioning,Moderate,4.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,147.0
+40,Box jumps,Conditioning,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+41,Weightlifting light,Strength,Light,3.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,110.25
+42,Weightlifting moderate,Strength,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+43,Weightlifting vigorous,Strength,Vigorous,6.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,220.5
+44,Bench press,Strength,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+45,Deadlifts,Strength,Vigorous,6.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,220.5
+46,Leg press,Strength,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+47,Dumbbell training,Strength,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+48,Resistance band training,Strength,Light,3.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,128.62
+49,Circuit training,Conditioning,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+50,Hiking,Outdoor,Moderate,6.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,220.5
+51,Hiking uphill,Outdoor,Vigorous,7.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,275.62
+52,Mountain hiking,Outdoor,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+53,Rock climbing,Outdoor,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+54,Gardening,Outdoor,Light,3.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,128.62
+55,Lawn mowing,Outdoor,Moderate,5.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,202.12
+56,Football,Sports,Vigorous,7.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,257.25
+57,Basketball,Sports,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+58,Tennis singles,Sports,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+59,Tennis doubles,Sports,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+60,Badminton,Sports,Moderate,5.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,202.12
+61,Volleyball,Sports,Moderate,4.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,147.0
+62,Table tennis,Sports,Moderate,4.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,147.0
+63,Boxing training,Sports,Vigorous,9.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,330.75
+64,Kickboxing,Sports,Vigorous,10.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,367.5
+65,Martial arts,Sports,Vigorous,10.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,367.5
+66,Dance,Dance,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+67,Aerobic dance,Dance,Vigorous,7.3,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,268.28
+68,Zumba,Dance,Vigorous,7.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,275.62
+69,Salsa dancing,Dance,Moderate,5.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,202.12
+70,Power yoga,Yoga,Moderate,4.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,147.0
+71,Vinyasa yoga,Yoga,Moderate,4.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,147.0
+72,Pilates,Yoga,Moderate,3.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,110.25
+73,Stretching,Flexibility,Light,2.3,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,84.52
+74,Tai chi,Flexibility,Light,3.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,110.25
+75,Rowing machine light,Cardio,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+76,Rowing machine vigorous,Cardio,Vigorous,8.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,312.38
+77,Elliptical light,Cardio,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+78,Elliptical vigorous,Cardio,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+79,Skiing downhill,Sports,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+80,Cross-country skiing,Sports,Vigorous,9.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,330.75
+81,Skating,Sports,Moderate,7.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,257.25
+82,Roller skating,Sports,Moderate,7.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,257.25
+83,Jump rope slow,Conditioning,Moderate,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+84,Jump rope fast,Conditioning,Vigorous,12.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,441.0
+85,Cleaning house,Household,Light,3.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,110.25
+86,Sweeping,Household,Light,3.3,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,121.27
+87,Mopping floors,Household,Moderate,3.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,128.62
+88,Vacuum cleaning,Household,Moderate,3.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,128.62
+89,Washing windows,Household,Moderate,3.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,128.62
+90,Car washing,Household,Moderate,4.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,147.0
+91,Walking with dog,Walking,Moderate,3.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,128.62
+92,Walking carrying load,Walking,Vigorous,6.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,238.88
+93,Walking on sand,Walking,Moderate,4.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,165.38
+94,Walking with stroller,Walking,Light,3.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,110.25
+95,Running stairs,Conditioning,Vigorous,9.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,330.75
+96,Sprint running,Running,Vigorous,12.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,441.0
+97,Treadmill walking,Walking,Moderate,4.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,147.0
+98,Treadmill running,Running,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+99,Fitness training,Conditioning,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+100,Functional training,Conditioning,Vigorous,7.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,257.25
+101,Core training,Strength,Moderate,4.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,147.0
+102,Abdominal exercises,Strength,Moderate,4.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,147.0
+103,Glute bridges,Strength,Light,3.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,128.62
+104,Squat jumps,Conditioning,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+105,Lateral lunges,Strength,Moderate,4.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,165.38
+106,Step aerobics low impact,Dance,Moderate,5.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,183.75
+107,Step aerobics high impact,Dance,Vigorous,8.0,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,294.0
+108,Leisure walking,Walking,Light,2.5,30,MET-based estimate (not individually verified),ESTIMATE_NOT_VERIFIED,https://pacompendium.com/,91.88
