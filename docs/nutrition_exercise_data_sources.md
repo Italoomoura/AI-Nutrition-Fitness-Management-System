@@ -515,11 +515,36 @@ Estimated calories burned:
 
 **Recommendation:** Use the 2024 Compendium as the primary reference for exercise MET values.
 
+### 3.2 Expanded Exercise Dataset
+
+The project's exercise dataset was expanded from 10 to 108 records to provide broader coverage of physical activities for the Nutrition and Fitness Management System.
+
+**Dataset composition:**
+- Total exercises: 108.
+- Original records: 10.
+- Additional records: 98.
+- Categories include walking, running, cycling, swimming, strength training, conditioning, sports, dance, yoga, outdoor activities, household activities, cardio, and flexibility.
+
+**Data methodology:**
+- MET values were used to estimate energy expenditure.
+- The original 10 records retain their existing source codes.
+- The additional 98 records are labelled as MET-based estimates and have not been individually verified against specific Compendium entries.
+- A reference body weight of 70 kg and a duration of 30 minutes were used for the calorie estimates.
+
+**Calorie estimation formula:**
+
+Calories burned = MET × 3.5 × Weight (kg) ÷ 200 × Duration (minutes).
+
+**Data limitation:**
+The additional MET values are illustrative estimates and should not be treated as individually verified Compendium values. Actual calorie expenditure varies according to body weight, exercise intensity, duration, fitness level, and other physiological factors.
+
+The dataset should be refined through individual source verification and, where appropriate, personalised calculations based on the user's weight and activity duration.
+
 
 ---
 
 
-### 3.2 World Health Organization (WHO)
+### 3.3 World Health Organization (WHO)
 
 **Organisation:** World Health Organization.
 
