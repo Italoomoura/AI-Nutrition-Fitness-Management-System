@@ -17,7 +17,7 @@ The AI Agent interprets user inputs, interacts with structured application data,
 
 ## Current Development Status
 
-The initial Django project foundation has been implemented as part of P03.
+The initial Django project foundation has been implemented.
 
 - Django project initialized.
 - All five Django applications created and registered.
@@ -26,7 +26,7 @@ The initial Django project foundation has been implemented as part of P03.
 - Initial URL routing configured.
 - Template and static directories configured.
 - Basic development homepage implemented.
-- Six automated tests successfully passed.
+- Automated tests added for the initial project configuration.
 
 Authentication, database models, nutrition tracking, fitness tracking,
 AI integration, and analytics will be implemented in subsequent phases.
@@ -97,7 +97,7 @@ git clone https://github.com/Italoomoura/AI-Nutrition-Fitness-Management-System.
 cd AI-Nutrition-Fitness-Management-System
 ```
 
-After P03 has been merged into the integration branch:
+Contributors should work from the develop branch:
 
 ```bash
 git switch develop
@@ -242,7 +242,6 @@ The initial test suite verifies:
 - Registration of all five Django applications.
 - Static CSS file availability.
 
-All six initial tests passed during P03 development.
 
 Authentication and database operations are outside the
 scope of these initial tests.
