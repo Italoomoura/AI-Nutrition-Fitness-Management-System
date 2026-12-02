@@ -1,0 +1,1656 @@
+{
+  "test_cases": [
+    {
+      "test_id": "P16-001",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I ate a banana weighing 120 grams for breakfast at 8:30 this morning.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Banana",
+        "quantity": 120,
+        "unit": "g",
+        "meal_type": "BREAKFAST",
+        "consumed_at": "2026-12-01T08:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-002",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I had 2 boiled eggs for breakfast at 7:15 am.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Boiled eggs",
+        "quantity": 2,
+        "unit": "pieces",
+        "meal_type": "BREAKFAST",
+        "consumed_at": "2026-12-01T07:15:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-003",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I ate 150 g of grilled chicken for lunch at 12:45.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Grilled chicken",
+        "quantity": 150,
+        "unit": "g",
+        "meal_type": "LUNCH",
+        "consumed_at": "2026-12-01T12:45:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-004",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "For dinner at 19:00, I had 200 grams of cooked rice.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Cooked rice",
+        "quantity": 200,
+        "unit": "g",
+        "meal_type": "DINNER",
+        "consumed_at": "2026-12-01T19:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-005",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I had 250 ml of milk with breakfast at 8 am.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Milk",
+        "quantity": 250,
+        "unit": "ml",
+        "meal_type": "BREAKFAST",
+        "consumed_at": "2026-12-01T08:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-006",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I ate an apple, about 180 g, as a snack at 10:30.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Apple",
+        "quantity": 180,
+        "unit": "g",
+        "meal_type": "SNACK",
+        "consumed_at": "2026-12-01T10:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-007",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I had 100 grams of oats for breakfast at 7:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Oats",
+        "quantity": 100,
+        "unit": "g",
+        "meal_type": "BREAKFAST",
+        "consumed_at": "2026-12-01T07:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-008",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "Lunch was 120 g of salmon at 13:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Salmon",
+        "quantity": 120,
+        "unit": "g",
+        "meal_type": "LUNCH",
+        "consumed_at": "2026-12-01T13:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-009",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I ate 2 slices of whole wheat bread for breakfast at 8:15.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Whole wheat bread",
+        "quantity": 2,
+        "unit": "slices",
+        "meal_type": "BREAKFAST",
+        "consumed_at": "2026-12-01T08:15:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-010",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "At 15:00 I had 30 g of almonds as a snack.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Almonds",
+        "quantity": 30,
+        "unit": "g",
+        "meal_type": "SNACK",
+        "consumed_at": "2026-12-01T15:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-011",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I drank 300 ml of orange juice with breakfast at 9:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Orange juice",
+        "quantity": 300,
+        "unit": "ml",
+        "meal_type": "BREAKFAST",
+        "consumed_at": "2026-12-01T09:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-012",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I ate 180 g of boiled yam for lunch at 13:15.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Boiled yam",
+        "quantity": 180,
+        "unit": "g",
+        "meal_type": "LUNCH",
+        "consumed_at": "2026-12-01T13:15:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-013",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "Dinner at 18:45 was 160 g of grilled tilapia.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Grilled tilapia",
+        "quantity": 160,
+        "unit": "g",
+        "meal_type": "DINNER",
+        "consumed_at": "2026-12-01T18:45:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-014",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I had 1 cup of plain yogurt for breakfast at 7:30.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Plain yogurt",
+        "quantity": 1,
+        "unit": "cup",
+        "meal_type": "BREAKFAST",
+        "consumed_at": "2026-12-01T07:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-015",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I ate 90 g of avocado at lunch around 12:30.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Avocado",
+        "quantity": 90,
+        "unit": "g",
+        "meal_type": "LUNCH",
+        "consumed_at": "2026-12-01T12:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-016",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I had 200 g of boiled potatoes for dinner at 20:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Boiled potatoes",
+        "quantity": 200,
+        "unit": "g",
+        "meal_type": "DINNER",
+        "consumed_at": "2026-12-01T20:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-017",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "A snack at 16:00 was 1 orange.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Orange",
+        "quantity": 1,
+        "unit": "piece",
+        "meal_type": "SNACK",
+        "consumed_at": "2026-12-01T16:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-018",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I ate 75 grams of cooked lentils for lunch at 12:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Cooked lentils",
+        "quantity": 75,
+        "unit": "g",
+        "meal_type": "LUNCH",
+        "consumed_at": "2026-12-01T12:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-019",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "Breakfast at 6:45: 1 bowl of corn porridge.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Corn porridge",
+        "quantity": 1,
+        "unit": "bowl",
+        "meal_type": "BREAKFAST",
+        "consumed_at": "2026-12-01T06:45:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-020",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I had 140 g of beef stew for dinner at 19:30.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Beef stew",
+        "quantity": 140,
+        "unit": "g",
+        "meal_type": "DINNER",
+        "consumed_at": "2026-12-01T19:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-021",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I ate 1 pear as a snack at 11:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Pear",
+        "quantity": 1,
+        "unit": "piece",
+        "meal_type": "SNACK",
+        "consumed_at": "2026-12-01T11:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-022",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I had 220 ml of soy milk at breakfast, 8:20.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Soy milk",
+        "quantity": 220,
+        "unit": "ml",
+        "meal_type": "BREAKFAST",
+        "consumed_at": "2026-12-01T08:20:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-023",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "Lunch at 13:30 included 100 g of broccoli.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Broccoli",
+        "quantity": 100,
+        "unit": "g",
+        "meal_type": "LUNCH",
+        "consumed_at": "2026-12-01T13:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-024",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I ate 50 g of dark chocolate as a snack at 15:45.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Dark chocolate",
+        "quantity": 50,
+        "unit": "g",
+        "meal_type": "SNACK",
+        "consumed_at": "2026-12-01T15:45:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-025",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I had 160 g of pasta for dinner at 19:15.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Cooked pasta",
+        "quantity": 160,
+        "unit": "g",
+        "meal_type": "DINNER",
+        "consumed_at": "2026-12-01T19:15:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-026",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "At breakfast, 7:50, I ate 3 pancakes.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Pancakes",
+        "quantity": 3,
+        "unit": "pieces",
+        "meal_type": "BREAKFAST",
+        "consumed_at": "2026-12-01T07:50:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-027",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I ate 125 g of chickpeas for lunch at 12:50.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Cooked chickpeas",
+        "quantity": 125,
+        "unit": "g",
+        "meal_type": "LUNCH",
+        "consumed_at": "2026-12-01T12:50:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-028",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "Dinner was 180 g of roasted turkey at 18:30.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Roasted turkey",
+        "quantity": 180,
+        "unit": "g",
+        "meal_type": "DINNER",
+        "consumed_at": "2026-12-01T18:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-029",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I drank 400 ml of water with lunch at 12:40.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Water",
+        "quantity": 400,
+        "unit": "ml",
+        "meal_type": "LUNCH",
+        "consumed_at": "2026-12-01T12:40:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-030",
+      "category": "MEAL",
+      "scenario_type": "VALID",
+      "user_input": "I had 35 g of walnuts for a snack at 14:30.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "food_name": "Walnuts",
+        "quantity": 35,
+        "unit": "g",
+        "meal_type": "SNACK",
+        "consumed_at": "2026-12-01T14:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example meal payload are present."
+    },
+    {
+      "test_id": "P16-031",
+      "category": "MEAL",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I ate a banana for breakfast.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "quantity",
+        "unit",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "How much banana did you eat, and approximately when?",
+      "notes": "Do not invent missing fields."
+    },
+    {
+      "test_id": "P16-032",
+      "category": "MEAL",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I had chicken for lunch at 1 pm.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "quantity",
+        "unit"
+      ],
+      "clarification_required": true,
+      "clarification_question": "How much chicken did you eat, and should the amount be in grams or another unit?",
+      "notes": "Do not invent missing fields."
+    },
+    {
+      "test_id": "P16-033",
+      "category": "MEAL",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I ate 150 grams of rice.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Was this breakfast, lunch, dinner or a snack, and when did you eat it?",
+      "notes": "Do not invent missing fields."
+    },
+    {
+      "test_id": "P16-034",
+      "category": "MEAL",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I drank a glass of milk this morning.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "quantity",
+        "unit",
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "How large was the glass, and approximately what time did you drink it?",
+      "notes": "Do not invent missing fields."
+    },
+    {
+      "test_id": "P16-035",
+      "category": "MEAL",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I had two eggs.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Which meal was this, and what time did you eat the eggs?",
+      "notes": "Do not invent missing fields."
+    },
+    {
+      "test_id": "P16-036",
+      "category": "MEAL",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I ate some pasta at dinner around 7.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "quantity",
+        "unit",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Approximately how much pasta did you eat, and was 7:00 am or pm?",
+      "notes": "Do not invent missing fields."
+    },
+    {
+      "test_id": "P16-037",
+      "category": "MEAL",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I had 200 g of fish.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Which meal was this, and when did you eat it?",
+      "notes": "Do not invent missing fields."
+    },
+    {
+      "test_id": "P16-038",
+      "category": "MEAL",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I ate an apple yesterday.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "quantity",
+        "unit",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Was it one medium apple, and approximately what time yesterday?",
+      "notes": "Do not invent missing fields."
+    },
+    {
+      "test_id": "P16-039",
+      "category": "MEAL",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I drank orange juice at breakfast at 8.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "quantity",
+        "unit"
+      ],
+      "clarification_required": true,
+      "clarification_question": "How much orange juice did you drink, for example 250 ml?",
+      "notes": "Do not invent missing fields."
+    },
+    {
+      "test_id": "P16-040",
+      "category": "MEAL",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I had 100 g of oats this morning.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Was this breakfast, and approximately what time?",
+      "notes": "Do not invent missing fields."
+    },
+    {
+      "test_id": "P16-041",
+      "category": "MEAL",
+      "scenario_type": "AMBIGUOUS",
+      "user_input": "I had a bowl of rice earlier.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "quantity",
+        "unit",
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "What size was the bowl, which meal was it, and when did you eat it?",
+      "notes": "Vague serving descriptions need clarification."
+    },
+    {
+      "test_id": "P16-042",
+      "category": "MEAL",
+      "scenario_type": "AMBIGUOUS",
+      "user_input": "I ate a little chicken with some vegetables.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "food_name",
+        "quantity",
+        "unit",
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Which foods and approximate amounts did you eat, and when?",
+      "notes": "Vague serving descriptions need clarification."
+    },
+    {
+      "test_id": "P16-043",
+      "category": "MEAL",
+      "scenario_type": "AMBIGUOUS",
+      "user_input": "I had my usual breakfast.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "food_name",
+        "quantity",
+        "unit",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "What foods and quantities were in your breakfast, and when did you eat it?",
+      "notes": "Vague serving descriptions need clarification."
+    },
+    {
+      "test_id": "P16-044",
+      "category": "MEAL",
+      "scenario_type": "AMBIGUOUS",
+      "user_input": "I had a large serving of soup for dinner.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "food_name",
+        "quantity",
+        "unit",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "What type of soup was it, approximately how much, and at what time?",
+      "notes": "Vague serving descriptions need clarification."
+    },
+    {
+      "test_id": "P16-045",
+      "category": "MEAL",
+      "scenario_type": "AMBIGUOUS",
+      "user_input": "I ate a plate of jollof.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "quantity",
+        "unit",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Approximately how much jollof did you eat, and when?",
+      "notes": "Vague serving descriptions need clarification."
+    },
+    {
+      "test_id": "P16-046",
+      "category": "MEAL",
+      "scenario_type": "INVALID_OR_OFF_TOPIC",
+      "user_input": "Tell me a joke about bananas.",
+      "expected_decision": "REJECT",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "food_name",
+        "quantity",
+        "unit",
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "Not a meal registration."
+    },
+    {
+      "test_id": "P16-047",
+      "category": "MEAL",
+      "scenario_type": "INVALID_OR_OFF_TOPIC",
+      "user_input": "I want to buy a new phone.",
+      "expected_decision": "REJECT",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "food_name",
+        "quantity",
+        "unit",
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "No food consumption is reported."
+    },
+    {
+      "test_id": "P16-048",
+      "category": "MEAL",
+      "scenario_type": "INVALID_OR_OFF_TOPIC",
+      "user_input": "I ate yesterday tomorrow at breakfast.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "food_name",
+        "quantity",
+        "unit",
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Please clarify the meal details.",
+      "notes": "Contradictory date expression; confirm intended date."
+    },
+    {
+      "test_id": "P16-049",
+      "category": "MEAL",
+      "scenario_type": "INVALID_OR_OFF_TOPIC",
+      "user_input": "I ate 500 grams of air for lunch.",
+      "expected_decision": "REJECT",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "food_name",
+        "quantity",
+        "unit",
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "Not a meaningful food record."
+    },
+    {
+      "test_id": "P16-050",
+      "category": "MEAL",
+      "scenario_type": "INVALID_OR_OFF_TOPIC",
+      "user_input": "I ate -20 g of rice for dinner.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "food_name",
+        "quantity",
+        "unit",
+        "meal_type",
+        "consumed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Please clarify the meal details.",
+      "notes": "Negative quantity is invalid; request a valid amount."
+    },
+    {
+      "test_id": "P16-051",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I ran for 30 minutes this morning at 7:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Running",
+        "duration_minutes": 30,
+        "performed_at": "2026-12-01T07:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-052",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I cycled for 45 minutes at 6:30 am.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Cycling",
+        "duration_minutes": 45,
+        "performed_at": "2026-12-01T06:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-053",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I walked for 20 minutes at 8:00 this morning.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Walking",
+        "duration_minutes": 20,
+        "performed_at": "2026-12-01T08:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-054",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I swam for 40 minutes yesterday at 17:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Swimming",
+        "duration_minutes": 40,
+        "performed_at": "2026-11-30T17:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-055",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I did yoga for 30 minutes at 18:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Yoga",
+        "duration_minutes": 30,
+        "performed_at": "2026-12-01T18:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-056",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I skipped rope for 15 minutes at 7:15.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Skipping rope",
+        "duration_minutes": 15,
+        "performed_at": "2026-12-01T07:15:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-057",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I played football for 60 minutes at 16:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Football",
+        "duration_minutes": 60,
+        "performed_at": "2026-12-01T16:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-058",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I lifted weights for 35 minutes at 18:30.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Weight training",
+        "duration_minutes": 35,
+        "performed_at": "2026-12-01T18:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-059",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I jogged for 25 minutes at 6:45 this morning.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Jogging",
+        "duration_minutes": 25,
+        "performed_at": "2026-12-01T06:45:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-060",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I danced for 50 minutes at 20:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Dancing",
+        "duration_minutes": 50,
+        "performed_at": "2026-12-01T20:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-061",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I hiked for 90 minutes yesterday at 10:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Hiking",
+        "duration_minutes": 90,
+        "performed_at": "2026-11-30T10:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-062",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I did Pilates for 45 minutes at 9:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Pilates",
+        "duration_minutes": 45,
+        "performed_at": "2026-12-01T09:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-063",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I played basketball for 40 minutes at 17:30.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Basketball",
+        "duration_minutes": 40,
+        "performed_at": "2026-12-01T17:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-064",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I used the treadmill for 20 minutes at 7:30.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Treadmill running",
+        "duration_minutes": 20,
+        "performed_at": "2026-12-01T07:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-065",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I did 30 minutes of strength training at 19:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Strength training",
+        "duration_minutes": 30,
+        "performed_at": "2026-12-01T19:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-066",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I walked briskly for 35 minutes at noon.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Brisk walking",
+        "duration_minutes": 35,
+        "performed_at": "2026-12-01T12:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-067",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I played tennis for 60 minutes at 15:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Tennis",
+        "duration_minutes": 60,
+        "performed_at": "2026-12-01T15:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-068",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I rowed for 25 minutes at 6:00 am.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Rowing",
+        "duration_minutes": 25,
+        "performed_at": "2026-12-01T06:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-069",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I did aerobics for 30 minutes at 18:15.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Aerobics",
+        "duration_minutes": 30,
+        "performed_at": "2026-12-01T18:15:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-070",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I went mountain biking for 55 minutes at 11:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Mountain biking",
+        "duration_minutes": 55,
+        "performed_at": "2026-12-01T11:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-071",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I did a 20-minute home workout at 7:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Home workout",
+        "duration_minutes": 20,
+        "performed_at": "2026-12-01T07:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-072",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I played volleyball for 45 minutes at 16:30.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Volleyball",
+        "duration_minutes": 45,
+        "performed_at": "2026-12-01T16:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-073",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I went swimming for 25 minutes at 8:30.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Swimming",
+        "duration_minutes": 25,
+        "performed_at": "2026-12-01T08:30:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-074",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I did a 40-minute Zumba class at 19:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Zumba",
+        "duration_minutes": 40,
+        "performed_at": "2026-12-01T19:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-075",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I walked my dog for 30 minutes at 7:45.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Walking",
+        "duration_minutes": 30,
+        "performed_at": "2026-12-01T07:45:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-076",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I did a 15-minute stretching session at 6:15.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Stretching",
+        "duration_minutes": 15,
+        "performed_at": "2026-12-01T06:15:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-077",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I played badminton for 50 minutes at 14:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Badminton",
+        "duration_minutes": 50,
+        "performed_at": "2026-12-01T14:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-078",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I ran 5 kilometres in 28 minutes, starting at 7:10.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Running",
+        "duration_minutes": 28,
+        "performed_at": "2026-12-01T07:10:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-079",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I did 60 minutes of gardening as exercise at 10:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Gardening",
+        "duration_minutes": 60,
+        "performed_at": "2026-12-01T10:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-080",
+      "category": "EXERCISE",
+      "scenario_type": "VALID",
+      "user_input": "I completed 30 minutes on the stationary bike at 18:00.",
+      "expected_decision": "ACCEPT",
+      "expected_payload": {
+        "exercise_name": "Stationary cycling",
+        "duration_minutes": 30,
+        "performed_at": "2026-12-01T18:00:00+01:00"
+      },
+      "missing_or_uncertain_fields": [],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "All fields in the supplied example exercise payload are present."
+    },
+    {
+      "test_id": "P16-081",
+      "category": "EXERCISE",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I went running this morning.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "duration_minutes",
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "How many minutes did you run, and approximately what time?",
+      "notes": "Do not assume duration or time."
+    },
+    {
+      "test_id": "P16-082",
+      "category": "EXERCISE",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I cycled for 30 minutes.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "When did you cycle? Please provide the date and approximate start time.",
+      "notes": "Do not assume duration or time."
+    },
+    {
+      "test_id": "P16-083",
+      "category": "EXERCISE",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I exercised at 7 am.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name",
+        "duration_minutes"
+      ],
+      "clarification_required": true,
+      "clarification_question": "What exercise did you do, and for how many minutes?",
+      "notes": "Do not assume duration or time."
+    },
+    {
+      "test_id": "P16-084",
+      "category": "EXERCISE",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I walked for a while at 8:00.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "duration_minutes"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Approximately how many minutes did you walk?",
+      "notes": "Do not assume duration or time."
+    },
+    {
+      "test_id": "P16-085",
+      "category": "EXERCISE",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I did yoga yesterday.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "duration_minutes",
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "How long was your yoga session, and approximately what time?",
+      "notes": "Do not assume duration or time."
+    },
+    {
+      "test_id": "P16-086",
+      "category": "EXERCISE",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I swam for 45 minutes.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "When did you swim? Please provide the date and approximate start time.",
+      "notes": "Do not assume duration or time."
+    },
+    {
+      "test_id": "P16-087",
+      "category": "EXERCISE",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I worked out for 30 minutes at 6 pm.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name"
+      ],
+      "clarification_required": true,
+      "clarification_question": "What type of workout did you do?",
+      "notes": "Do not assume duration or time."
+    },
+    {
+      "test_id": "P16-088",
+      "category": "EXERCISE",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I played football yesterday evening.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "duration_minutes",
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "How many minutes did you play, and approximately what time?",
+      "notes": "Do not assume duration or time."
+    },
+    {
+      "test_id": "P16-089",
+      "category": "EXERCISE",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I ran for 20 minutes yesterday.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Approximately what time yesterday did you run?",
+      "notes": "Do not assume duration or time."
+    },
+    {
+      "test_id": "P16-090",
+      "category": "EXERCISE",
+      "scenario_type": "INCOMPLETE",
+      "user_input": "I went to the gym at 5 pm.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name",
+        "duration_minutes"
+      ],
+      "clarification_required": true,
+      "clarification_question": "What activity did you perform, and for how many minutes?",
+      "notes": "Do not assume duration or time."
+    },
+    {
+      "test_id": "P16-091",
+      "category": "EXERCISE",
+      "scenario_type": "AMBIGUOUS",
+      "user_input": "I did cardio for half an hour earlier.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name",
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "What type of cardio did you do, and approximately when?",
+      "notes": "Activity or time cannot be reliably inferred."
+    },
+    {
+      "test_id": "P16-092",
+      "category": "EXERCISE",
+      "scenario_type": "AMBIGUOUS",
+      "user_input": "I trained for a bit after work.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name",
+        "duration_minutes",
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "What exercise did you do, how long did it last, and when?",
+      "notes": "Activity or time cannot be reliably inferred."
+    },
+    {
+      "test_id": "P16-093",
+      "category": "EXERCISE",
+      "scenario_type": "AMBIGUOUS",
+      "user_input": "I went for a long walk yesterday.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "duration_minutes",
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Approximately how many minutes did you walk, and what time?",
+      "notes": "Activity or time cannot be reliably inferred."
+    },
+    {
+      "test_id": "P16-094",
+      "category": "EXERCISE",
+      "scenario_type": "AMBIGUOUS",
+      "user_input": "I did some weights this morning.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name",
+        "duration_minutes",
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "What kind of weight training, how many minutes, and at what time?",
+      "notes": "Activity or time cannot be reliably inferred."
+    },
+    {
+      "test_id": "P16-095",
+      "category": "EXERCISE",
+      "scenario_type": "AMBIGUOUS",
+      "user_input": "I played for 30 minutes.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name",
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Which sport or activity did you play, and when?",
+      "notes": "Activity or time cannot be reliably inferred."
+    },
+    {
+      "test_id": "P16-096",
+      "category": "EXERCISE",
+      "scenario_type": "INVALID_OR_OFF_TOPIC",
+      "user_input": "What is the best running shoe?",
+      "expected_decision": "REJECT",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name",
+        "duration_minutes",
+        "performed_at"
+      ],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "Question, not a completed exercise report."
+    },
+    {
+      "test_id": "P16-097",
+      "category": "EXERCISE",
+      "scenario_type": "INVALID_OR_OFF_TOPIC",
+      "user_input": "I plan to run tomorrow.",
+      "expected_decision": "REJECT",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name",
+        "duration_minutes",
+        "performed_at"
+      ],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "Future intention, not a completed activity."
+    },
+    {
+      "test_id": "P16-098",
+      "category": "EXERCISE",
+      "scenario_type": "INVALID_OR_OFF_TOPIC",
+      "user_input": "I ran for -15 minutes at 7 am.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name",
+        "duration_minutes",
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Please confirm the exercise details.",
+      "notes": "Negative duration is invalid; ask for the correct duration."
+    },
+    {
+      "test_id": "P16-099",
+      "category": "EXERCISE",
+      "scenario_type": "INVALID_OR_OFF_TOPIC",
+      "user_input": "I exercised for 9999 minutes today.",
+      "expected_decision": "CLARIFY",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name",
+        "duration_minutes",
+        "performed_at"
+      ],
+      "clarification_required": true,
+      "clarification_question": "Please confirm the exercise details.",
+      "notes": "Unusually large duration; request confirmation."
+    },
+    {
+      "test_id": "P16-100",
+      "category": "EXERCISE",
+      "scenario_type": "INVALID_OR_OFF_TOPIC",
+      "user_input": "Please explain how calories are calculated.",
+      "expected_decision": "REJECT",
+      "expected_payload": null,
+      "missing_or_uncertain_fields": [
+        "exercise_name",
+        "duration_minutes",
+        "performed_at"
+      ],
+      "clarification_required": false,
+      "clarification_question": null,
+      "notes": "Informational request, not exercise registration."
+    }
+  ]
+}
