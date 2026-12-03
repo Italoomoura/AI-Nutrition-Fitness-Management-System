@@ -1,0 +1,8 @@
+food_id,food_name,serving_size_g,calories_kcal,protein_g,carbohydrates_g,fat_g,fibre_g,source
+1,Banana,100,89,1.09,22.84,0.33,2.6,SAMPLE (approximate values for tests only)
+2,"Apples, raw, with skin",100,52,0.26,13.81,0.17,2.4,SAMPLE
+3,"Rice, white, long-grain, cooked",100,130,2.69,28.17,0.28,0.4,SAMPLE
+4,"Rice, brown, long-grain, cooked",100,123,2.74,25.58,0.97,1.6,SAMPLE
+5,"Beef, ground, 85% lean, cooked",100,250,25.9,0,15.4,0,SAMPLE
+6,"Chicken, broilers or fryers, drumstick, meat and skin, raw",100,161,17.5,0,9.2,0,SAMPLE
+7,"Egg, whole, cooked, hard-boiled",100,155,12.58,1.12,10.61,0,SAMPLE
