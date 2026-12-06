@@ -1,5 +1,7 @@
 """Database and end-to-end tests. They need a PostgreSQL: set TEST_DATABASE_URL (the test database is wiped)."""
 import main
+import pytest
+
 from analytics import dashboard
 from decimal import Decimal
 
@@ -83,9 +85,47 @@ def run_meal(pg, uid, monkeypatch, tmp_path, answers, llm_output='[{"food_name":
 
 def test_confirm_saves_and_writes_dashboard(pg, monkeypatch, tmp_path):
     uid = db.register_user(pg, "tester", "password123")
+
     text = run_meal(pg, uid, monkeypatch, tmp_path, ["y"])
-    assert "Saved." in text and "133.50 kcal" in text
-    assert (tmp_path / "dashboard_tester.png").exists()
+
+    assert "Saved." in text
+    assert "133.50 kcal" in text
+
+    # Confirm the dashboard image was created.
+    dashboard_file = tmp_path / "dashboard_tester.png"
+    assert dashboard_file.exists()
+
+    # Retrieve the same entries used by the dashboard.
+    entries = db.get_entries_for_dashboard(pg, uid)
+    frame = dashboard.build_frame(entries)
+
+    # Retrieve the authoritative totals from the database.
+    totals = pg.execute(
+        """
+        SELECT
+            SUM(calories_kcal) AS calories_kcal,
+            SUM(protein_g) AS protein_g,
+            SUM(carbohydrates_g) AS carbohydrates_g,
+            SUM(fat_g) AS fat_g,
+            SUM(fibre_g) AS fibre_g
+        FROM meal_entries
+        WHERE user_id = %s
+        """,
+        (uid,)
+    ).fetchone()
+
+    # Verify dashboard totals match database totals.
+    for field in [
+        "calories_kcal",
+        "protein_g",
+        "carbohydrates_g",
+        "fat_g",
+        "fibre_g"
+    ]:
+        assert round(float(frame[field].sum()), 2) == round(
+            float(totals[field]), 2
+        )
+
     assert len(db.get_history(pg, uid)) == 2
 
 
@@ -102,6 +142,56 @@ def test_bad_ai_output_saves_nothing(pg, monkeypatch, tmp_path):
     assert "rephrase" in text and db.get_history(pg, uid) == []
 
 
-def test_dashboard_empty_and_failed_write_keeps_old_file(tmp_path):
+def test_dashboard_empty_creates_file(tmp_path):
     path = dashboard.write_dashboard([], "empty", tmp_path / "d.png")
+
     assert path.exists()
+    assert path.stat().st_size > 0
+
+
+def test_dashboard_failed_write_preserves_old_file(tmp_path, monkeypatch):
+    path = tmp_path / "d.png"
+    path.write_bytes(b"previous dashboard")
+
+    def fail_save(*args, **kwargs):
+        raise OSError("Simulated file write failure")
+
+    monkeypatch.setattr(dashboard.plt, "subplots", fail_save)
+
+    with pytest.raises(OSError):
+        dashboard.write_dashboard([], "empty", path)
+
+    assert path.read_bytes() == b"previous dashboard"
+
+
+def test_trigger_processes_new_staging_row(pg):
+    uid = make_user(pg, "trigger_user")
+
+    row = pg.execute(
+        """
+        INSERT INTO etl_staging (user_id, record_type, raw_text, payload)
+        VALUES (%s, 'MEAL', %s, %s::jsonb)
+        RETURNING id
+        """,
+        (
+            uid,
+            "I ate 150 g of banana",
+            '[{"food_id": 1, "quantity_g": 150}]'
+        )
+    ).fetchone()
+
+    staging_id = row["id"]
+
+    staging = pg.execute(
+        "SELECT status FROM etl_staging WHERE id = %s",
+        (staging_id,)
+    ).fetchone()
+
+    entries = pg.execute(
+        "SELECT * FROM meal_entries WHERE staging_id = %s",
+        (staging_id,)
+    ).fetchall()
+
+    assert staging["status"] == "PROCESSED"
+    assert len(entries) == 1
+    assert entries[0]["food_id"] == 1
