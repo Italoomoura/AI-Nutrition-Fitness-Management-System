@@ -1,55 +1,118 @@
 # AI-Powered Nutrition and Fitness Management System
 
-Python terminal application (phase 1: meals). Flow:
-register -> log in -> profile -> goal -> describe a meal to the AI -> confirm -> dashboard image -> log out.
+NutriFit AI is a Python and PostgreSQL prototype for recording meals and exploring personal nutrition data. It supports both the original terminal application and a Streamlit web dashboard.
 
-## How it works
-1. The user types a sentence, for example `I ate 100g of rice and 150g of beef`.
-2. The AI (Google AI Studio / Gemini) returns only food names and grams: `[{"food_name": "rice", "quantity_g": 100}, ...]`.
-3. The app finds the `food_id` of each name in `food_items`. If a name matches several foods, the user picks one. If grams are missing, the user is asked.
-4. The user confirms. The app inserts `[{"food_id", "quantity_g"}]` into the staging table `etl_staging`.
-5. A database **trigger** runs a **procedure** that calculates calories and nutrients from `food_items` and fills `meal_entries`.
-6. The dashboard image is rewritten from `meal_entries`.
+## Features
+
+- Account registration and login using salted scrypt password hashes.
+- User-specific meal history, profile and fitness goals (lose weight, gain muscle, maintain).
+- Gemini meal extraction, food matching, quantity clarification and user confirmation.
+- PostgreSQL-based nutrition calculation and storage.
+- Interactive calorie charts, macro energy distribution, date filters, searchable food database and CSV history export.
+- Off-white dashboard theme and original PNG dashboard in the terminal workflow.
+
+## Requirements
+
+Python, PostgreSQL, a Google AI Studio API key for AI meal logging, and the dependencies in `requirements.txt`. Python 3.13 was used in the Windows development environment; other versions/platforms have not been verified here.
+
+## Setup (Windows PowerShell)
+
+Open a terminal in the application root (the directory containing `main.py`, `app.py` and `requirements.txt`).
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Only copy the example if `.env` does not already exist. Create a PostgreSQL database named `nutrition` using pgAdmin or PostgreSQL tools, and ensure the server is running. Edit `.env` locally:
+
+```dotenv
+DATABASE_URL=postgresql://postgres:CHANGE_ME@localhost:5432/nutrition
+GEMINI_API_KEY=your-google-ai-studio-key
+GEMINI_MODEL=gemini-2.5-flash
+```
+
+Replace placeholders and select a Gemini model available to your API key. The development environment successfully tested `gemini-3.5-flash-lite`. Never commit `.env` or real credentials. URL-encode special characters in database passwords when using a connection URL.
+
+Initialize a fresh database and load the food dataset:
+
+```powershell
+python -m database.db
+```
+
+This creates tables, triggers and procedures and upserts foods by ID. Do not reload a changed dataset into a shared database without coordinating food IDs and backing up data.
+
+## Run the application
+
+Web dashboard:
+
+```powershell
+python -m streamlit run app.py
+```
+
+Open http://localhost:8501. Register or log in with an existing terminal account. Use the sidebar to access Overview, AI Log Meal, Meal History, Food Database, My Profile and My Goals. The dashboard reads real records for the logged-in user. The theme is configured in `.streamlit/config.toml`.
+
+Original terminal application:
+
+```powershell
+python main.py
+```
+
+Use `/help`, `/profile`, `/goal`, `/history`, `/dashboard` and `/logout`. The terminal dashboard generates a PNG in `output/` by default.
+
+## Meal logging and data flow
+
+1. Describe a meal, for example `I ate 150g banana and 100g apple`.
+2. Gemini extracts names and grams, not nutrition values. Missing amounts require clarification.
+3. Python matches names against `food_items`; review food choices and quantities.
+4. Confirm the meal. `db.save_meal` inserts the approved payload into `etl_staging`.
+5. The PostgreSQL trigger calls `process_staging_record`, calculates nutrients from reference serving sizes and inserts `meal_entries`. Invalid payloads fail without partial meal entries.
+6. Open Overview or Meal History to view updated records. The Python preview uses the reference calculation in `nutrition/etl.py`.
 
 ## Project structure
+
+```text
+nutrition_app/
+  .streamlit/config.toml
+  analytics/dashboard.py
+  assistant/assistant.py
+  database/db.py
+  database/schema.sql
+  nutrition/etl.py
+  nutrition/food_nutrition.csv
+  tests/
+  .env.example
+  .gitignore
+  app.py
+  config.py
+  main.py
+  requirements.txt
+  README.md
 ```
-main.py                  terminal app: menu, accounts, profile, goal, meal flow
-config.py                reads settings from .env
-assistant/assistant.py   AI Agent: Gemini call, JSON validation, questions to the user
-nutrition/etl.py         food matching and the reference calculation (CSV dataset)
-nutrition/food_nutrition.csv   the 100-food dataset (add it; a small sample is included for tests)
-database/schema.sql      tables, procedure and trigger
-database/db.py           connection, setup, accounts and queries
-analytics/dashboard.py   Pandas + Matplotlib dashboard image
-tests/                   pytest tests
-output/                  generated dashboards (not committed)
+
+## Testing
+
+```powershell
+python -m pytest -v
 ```
 
-## Setup
-1. Install Python 3.10+ and PostgreSQL, then: `pip install -r requirements.txt`
-2. Create the database: `createdb nutrition` (or create it in pgAdmin).
-3. Copy `.env.example` to `.env` and fill in the PostgreSQL password and the Google AI Studio key (next section). Never commit `.env`.
-4. Put the team dataset at `nutrition/food_nutrition.csv` with the columns
-   `food_id, food_name, serving_size_g, calories_kcal, protein_g, carbohydrates_g, fat_g, fibre_g, source`.
-5. Create the tables and load the foods: `python -m database.db`
-6. Run the app: `python main.py`
+Database tests require `TEST_DATABASE_URL` pointing to a dedicated disposable test database, never the main database. Without it, database tests may be skipped. Review the test fixtures before enabling database tests.
 
-## How to get the Google AI Studio API key
-1. Open https://aistudio.google.com/apikey and sign in with a Google account.
-2. Click **Create API key**. If asked, choose or create a Google Cloud project (AI Studio can create one for you).
-3. Copy the key and paste it in your `.env` file: `GEMINI_API_KEY=your-key`.
-4. Each team member uses their own key. Do not post it in chat, code or GitHub. If it leaks, delete it in AI Studio and create a new one.
-5. The free tier has request limits, which are enough for development. If you get an error about the model, set another model name in `.env` (`GEMINI_MODEL=...`); the available names are listed in AI Studio.
+Manual dashboard checks (use a test account): register/login/logout; verify separate accounts cannot see each other's meals; search foods; analyse a meal with explicit grams and another with missing grams; review ambiguous/unknown foods; cancel without saving; confirm and check history and charts; edit profile and goals; export CSV. Check the Today/Last 7 days/Last 30 days/All time filters. The web dashboard uses Europe/Berlin dates.
 
-## Commands after login
-`/profile` update age, height, weight, activity level - `/goal` lose weight, gain muscle or maintain -
-`/history` latest entries - `/dashboard` rewrite the dashboard - `/logout` - `/help`.
-Anything else is treated as a meal description.
+## Current scope and limitations
 
-## Tests
-- `pytest` runs the tests that need no database (food matching, AI output checks, questions to the user, passwords).
-- With a test database (it is wiped!): `TEST_DATABASE_URL=postgresql://user:password@localhost/nutrition_test pytest`
-  also tests the trigger and procedure (the SQL result must equal the Python reference), failures, user isolation and the full terminal flow with a fake AI.
+The supplied dataset contains 100 food records. Nutrient accuracy has not been independently audited. Fitness goals are categorical; persistent numerical calorie targets and exercise tracking are not implemented in the supplied schema. The web dashboard is a local prototype, not a production deployment. Gemini requires network access and a valid key; meal descriptions are sent to Gemini. Full dashboard integration testing is still required.
 
-## Not done yet
-Exercises (phase 2), and the final 100-food dataset check.
+## Troubleshooting
+
+- Database connection failure: check PostgreSQL, database name and local `DATABASE_URL`.
+- AI service failure: check API key, model availability, network and quota.
+- Missing meals: check account and date filter; only confirmed, processed meals appear.
+- Theme not applied: launch Streamlit from the application root, restart and refresh the browser.
+
+## Team workflow
+
+Follow the team's current task and branch rules. Use an approved `feature/Txx-short-name` branch and a pull request targeting `develop`; avoid committing credentials, virtual environments, generated output or local backup files. Coordinate any duplicate application folders with the team before merging.
