@@ -116,23 +116,53 @@ Any input that is not a recognised command is treated as a meal description.
 
 The project uses `pytest` to run unit tests and PostgreSQL integration tests.
 
-### 1. Run Tests Without a Database
+### 1. Create and Activate a Virtual Environment
 
-From the project root, activate your virtual environment.
+From the project root, create a virtual environment:
 
-If you previously configured the test database, remove the environment variable first:
+**Windows (PowerShell):**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+**macOS / Linux:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Install the project dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 2. Run Tests Without a Database
+
+Database-dependent tests are automatically skipped when `TEST_DATABASE_URL` is not configured.
+
+If you previously configured the test database, remove the environment variable first.
+
+**Windows (PowerShell):**
 
 ```powershell
 Remove-Item Env:TEST_DATABASE_URL -ErrorAction SilentlyContinue
 ```
 
-Run the tests:
+**macOS / Linux:**
 
-```powershell
-python -m pytest -v
+```bash
+unset TEST_DATABASE_URL
 ```
 
-This runs the tests that do not require PostgreSQL. Database-dependent tests are automatically skipped when `TEST_DATABASE_URL` is not configured.
+Run the tests:
+
+```bash
+python -m pytest -v
+```
 
 Tests that can run without a database include:
 
@@ -143,37 +173,37 @@ Tests that can run without a database include:
 - Password hashing and verification.
 - Dashboard file creation and failure handling.
 
-### 2. Run the Full Test Suite With PostgreSQL
+### 3. Run the Full Test Suite With PostgreSQL
 
 **Important:** Use a separate, disposable test database. The test fixture drops and recreates application tables. Never point `TEST_DATABASE_URL` at your development or production database.
 
-Create the test database once.
-
-You can execute the following SQL command from the PostgreSQL prompt or pgAdmin:
+Create the test database once:
 
 ```sql
 CREATE DATABASE nutrition_test;
 ```
 
-Alternatively, on Windows, if PostgreSQL command-line tools are not in your PATH, run the following in PowerShell:
+You can execute this SQL command using pgAdmin or the PostgreSQL command-line interface.
 
-```powershell
-& "C:\Program Files\PostgreSQL\16\bin\createdb.exe" -U postgres nutrition_test
-```
+Set the test database connection string.
 
-Use only one of these methods. Do not create the database again if it already exists.
-
-Set the connection string in PowerShell:
+**Windows (PowerShell):**
 
 ```powershell
 $env:TEST_DATABASE_URL = "postgresql://postgres:YOUR_PASSWORD@localhost:5432/nutrition_test"
+```
+
+**macOS / Linux:**
+
+```bash
+export TEST_DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/nutrition_test"
 ```
 
 Replace `YOUR_PASSWORD` with your PostgreSQL password. Keep the connection string private.
 
 Run the complete test suite:
 
-```powershell
+```bash
 python -m pytest -v
 ```
 
@@ -190,29 +220,23 @@ The database tests cover:
 - Terminal meal flow using a fake AI response.
 - Dashboard generation.
 
-### 3. Remove the Test Database Setting
+### 4. Remove the Test Database Setting
 
-When finished, remove the environment variable from your PowerShell session:
+When finished, remove the environment variable from your terminal session.
+
+**Windows (PowerShell):**
 
 ```powershell
 Remove-Item Env:TEST_DATABASE_URL
 ```
 
+**macOS / Linux:**
+
+```bash
+unset TEST_DATABASE_URL
+```
+
 This allows you to run the tests without PostgreSQL again.
-
-### 4. Understanding Test Results
-
-- **PASSED:** The test completed successfully.
-- **SKIPPED:** The test was not executed, usually because the test database was not configured.
-- **FAILED:** The test encountered an error or an unexpected result.
-
-A successful full test run should have no failures.
-
-### Full Test Results
-
-The full test suite was successfully executed with PostgreSQL configured:
-
-**37 passed, 0 failed, 0 skipped.**
 
 ## Remaining Work
 

@@ -57,7 +57,14 @@ def write_dashboard(entries, username, path=None):
     fig.tight_layout()
 
     tmp = path.with_suffix(".tmp.png")
-    fig.savefig(tmp, dpi=110)
-    plt.close(fig)
-    os.replace(tmp, path)
-    return path
+
+    try:
+        fig.savefig(tmp, dpi=110)
+        os.replace(tmp, path)
+        return path
+
+    finally:
+        plt.close(fig)
+
+        if tmp.exists():
+            tmp.unlink()

@@ -179,12 +179,16 @@ def main():
     say("AI-Powered Nutrition and Fitness Management System")
     while True:
         choice = ask("\n[1] Register  [2] Log in  [3] Quit: ").strip()
+
         if choice == "1":
             register(conn)
         elif choice == "2":
             login(conn)
         elif choice == "3":
             break
+        else:
+            say("Please choose 1, 2 or 3.")
+
     conn.close()
 
 

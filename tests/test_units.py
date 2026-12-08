@@ -248,6 +248,7 @@ def test_command_before_login_does_not_show_user_data(monkeypatch):
 
     assert not any("meal entries" in message.lower() for message in output)
     assert not any("calories" in message.lower() for message in output)
+    assert any("Please choose 1, 2 or 3." in message for message in output)
 
 
 def test_dashboard_failure_warns_without_affecting_saved_data(monkeypatch):

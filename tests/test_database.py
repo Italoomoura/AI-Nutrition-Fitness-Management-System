@@ -156,12 +156,13 @@ def test_dashboard_failed_write_preserves_old_file(tmp_path, monkeypatch):
     def fail_save(*args, **kwargs):
         raise OSError("Simulated file write failure")
 
-    monkeypatch.setattr(dashboard.plt, "subplots", fail_save)
+    monkeypatch.setattr(dashboard.plt.Figure, "savefig", fail_save)
 
     with pytest.raises(OSError):
         dashboard.write_dashboard([], "empty", path)
 
     assert path.read_bytes() == b"previous dashboard"
+    assert not path.with_suffix(".tmp.png").exists()
 
 
 def test_trigger_processes_new_staging_row(pg):
