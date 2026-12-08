@@ -37,7 +37,7 @@ def test_unknown_food_creates_no_entries_and_is_failed(pg):
     uid = make_user(pg, "carl")
     status, err, entries = db.save_meal(pg, uid, "bad", [{"food_id": 1, "quantity_g": 100}, {"food_id": 9999, "quantity_g": 5}])
     assert status == "FAILED" and err and entries == []
-    assert pg.execute("SELECT count(*) AS n FROM meal_entries WHERE user_id = %s", (uid,)).fetchone()["n"] == 0
+    assert pg.execute("SELECT count(*) AS n FROM integration_meals WHERE user_id = %s", (uid,)).fetchone()["n"] == 0
 
 
 def test_bad_payloads_fail_safely(pg):
@@ -55,24 +55,24 @@ def test_bad_payloads_fail_safely(pg):
 
     for payload in invalid_payloads:
         row = pg.execute(
-            "INSERT INTO etl_staging (user_id, payload) VALUES (%s, %s::jsonb) RETURNING id",
+            "INSERT INTO staging_records (user_id, payload) VALUES (%s, %s::jsonb) RETURNING id",
             (uid, payload),
         ).fetchone()
 
         staging = pg.execute(
-            "SELECT status, error_message FROM etl_staging WHERE id = %s",
+            "SELECT status, error_message FROM staging_records WHERE id = %s",
             (row["id"],),
         ).fetchone()
 
         assert staging["status"] == "FAILED"
         assert staging["error_message"] == safe_message
         assert pg.execute(
-            "SELECT count(*) AS n FROM meal_entries WHERE staging_id = %s",
+            "SELECT count(*) AS n FROM integration_meals WHERE staging_id = %s",
             (row["id"],),
         ).fetchone()["n"] == 0
 
     assert pg.execute(
-        "SELECT count(*) AS n FROM meal_entries WHERE user_id = %s",
+        "SELECT count(*) AS n FROM integration_meals WHERE user_id = %s",
         (uid,),
     ).fetchone()["n"] == 0
 
@@ -80,10 +80,10 @@ def test_bad_payloads_fail_safely(pg):
 def test_procedure_does_not_duplicate(pg):
     uid = make_user(pg, "eli")
     status, _, entries = db.save_meal(pg, uid, "once", [{"food_id": 1, "quantity_g": 100}])
-    sid = pg.execute("SELECT id FROM etl_staging WHERE user_id = %s", (uid,)).fetchone()["id"]
+    sid = pg.execute("SELECT id FROM staging_records WHERE user_id = %s", (uid,)).fetchone()["id"]
     pg.execute("CALL process_staging_record(%s)", (sid,))
     pg.commit()
-    assert pg.execute("SELECT count(*) AS n FROM meal_entries WHERE user_id = %s", (uid,)).fetchone()["n"] == 1
+    assert pg.execute("SELECT count(*) AS n FROM integration_meals WHERE user_id = %s", (uid,)).fetchone()["n"] == 1
 
 
 def test_history_isolation_between_users(pg):
@@ -135,7 +135,7 @@ def test_confirm_saves_and_writes_dashboard(pg, monkeypatch, tmp_path):
             SUM(carbohydrates_g) AS carbohydrates_g,
             SUM(fat_g) AS fat_g,
             SUM(fibre_g) AS fibre_g
-        FROM meal_entries
+        FROM integration_meals
         WHERE user_id = %s
         """,
         (uid,)
@@ -160,7 +160,7 @@ def test_no_saves_nothing(pg, monkeypatch, tmp_path):
     uid = db.register_user(pg, "tester2", "password123")
     text = run_meal(pg, uid, monkeypatch, tmp_path, ["n"])
     assert "Nothing was saved" in text and db.get_history(pg, uid) == []
-    assert pg.execute("SELECT count(*) AS n FROM etl_staging WHERE user_id = %s", (uid,)).fetchone()["n"] == 0
+    assert pg.execute("SELECT count(*) AS n FROM staging_records WHERE user_id = %s", (uid,)).fetchone()["n"] == 0
 
 
 def test_bad_ai_output_saves_nothing(pg, monkeypatch, tmp_path):
@@ -197,7 +197,7 @@ def test_trigger_processes_new_staging_row(pg):
 
     row = pg.execute(
         """
-        INSERT INTO etl_staging (user_id, record_type, raw_text, payload)
+        INSERT INTO staging_records (user_id, record_type, raw_text, payload)
         VALUES (%s, 'MEAL', %s, %s::jsonb)
         RETURNING id
         """,
@@ -211,15 +211,80 @@ def test_trigger_processes_new_staging_row(pg):
     staging_id = row["id"]
 
     staging = pg.execute(
-        "SELECT status FROM etl_staging WHERE id = %s",
+        "SELECT status FROM staging_records WHERE id = %s",
         (staging_id,)
     ).fetchone()
 
     entries = pg.execute(
-        "SELECT * FROM meal_entries WHERE staging_id = %s",
+        "SELECT * FROM integration_meals WHERE staging_id = %s",
         (staging_id,)
     ).fetchall()
 
     assert staging["status"] == "PROCESSED"
     assert len(entries) == 1
     assert entries[0]["food_id"] == 1
+
+
+# ---- exercise reference data and staging (T16)
+def test_exercise_items_are_loaded_and_reload_is_idempotent(pg):
+    import csv
+    with open(db.EXERCISE_CSV, newline="", encoding="utf-8") as file:
+        expected = {int(r["exercise_id"]): r for r in csv.DictReader(file)}
+    count = lambda: pg.execute("SELECT count(*) AS n FROM integration_exercise_items").fetchone()["n"]
+    assert count() == len(expected) >= 30
+    db.load_exercise_items(pg)
+    assert count() == len(expected)
+    row = pg.execute("SELECT met_value FROM integration_exercise_items WHERE exercise_id = 1").fetchone()
+    assert Decimal(row["met_value"]) == Decimal(expected[1]["met_value"])
+
+
+def test_reload_updates_a_changed_met_value(pg, tmp_path):
+    changed = tmp_path / "exercise.csv"
+    changed.write_text("exercise_id,exercise_name,met_value,source\n1,Test exercise,9.9,test\n", encoding="utf-8")
+    db.load_exercise_items(pg, changed)
+    row = pg.execute("SELECT exercise_name, met_value FROM integration_exercise_items WHERE exercise_id = 1").fetchone()
+    assert row["exercise_name"] == "Test exercise" and Decimal(row["met_value"]) == Decimal("9.9")
+    db.load_exercise_items(pg)  # restore the real data for the other tests
+
+
+def test_exercise_staging_row_is_accepted_and_does_not_touch_meals(pg):
+    uid = make_user(pg, "exercise_user")
+    status, err, entries = db.save_exercise(pg, uid, "I ran 30 minutes", [{"exercise_id": 1, "duration_minutes": 30}])
+    assert status == "PENDING" and entries == []     # processed by the exercise procedure in T17
+    assert pg.execute("SELECT count(*) AS n FROM integration_meals WHERE user_id = %s", (uid,)).fetchone()["n"] == 0
+    assert db.get_exercises(pg, uid) == []
+
+
+def test_sex_can_be_saved_and_invalid_value_is_rejected(pg):
+    uid = make_user(pg, "sex_user")
+    db.update_profile(pg, uid, sex="female")
+    assert db.get_profile(pg, uid)["sex"] == "female"
+    with pytest.raises(Exception):
+        db.update_profile(pg, uid, sex="other")
+    pg.rollback()
+
+
+def test_presentation_views_exist_and_aggregate_by_day(pg):
+    uid = make_user(pg, "view_user")
+    pg.execute(
+        """INSERT INTO staging_records (user_id, record_type, payload, status) VALUES (%s, 'MEAL', '[]', 'PROCESSED')""",
+        (uid,),
+    )
+    sid = pg.execute("SELECT max(id) AS i FROM staging_records").fetchone()["i"]
+    food = pg.execute("SELECT food_id FROM integration_food_items LIMIT 1").fetchone()["food_id"]
+    for kcal in (100, 50):
+        pg.execute(
+            """INSERT INTO integration_meals (user_id, staging_id, food_id, quantity_g, calories_kcal, protein_g,
+                                         carbohydrates_g, fat_g, fibre_g, consumed_at)
+               VALUES (%s, %s, %s, 100, %s, 1, 1, 1, 1, '2026-01-05 10:00+00')""",
+            (uid, sid, food, kcal),
+        )
+    pg.execute(
+        """INSERT INTO integration_exercises (user_id, staging_id, exercise_id, duration_minutes, weight_kg,
+                                         calories_burned, performed_at)
+           VALUES (%s, %s, 1, 30, 70, 200, '2026-01-05 18:00+00')""",
+        (uid, sid),
+    )
+    pg.commit()
+    row = pg.execute("SELECT * FROM presentation_daily_balance WHERE user_id = %s", (uid,)).fetchone()
+    assert (row["calories_in"], row["calories_out"], row["net_calories"]) == (150, 200, -50)

@@ -14,12 +14,12 @@ Register → Log in → Complete profile → Set fitness goal → Describe meal 
 1. The user enters a meal description, for example: `I ate 100g of rice and 150g of beef`.
 2. The AI (Google AI Studio / Gemini) extracts only food names and quantities in grams:
    `[{"food_name": "rice", "quantity_g": 100}, ...]`.
-3. The application matches each food name to a `food_id` in the `food_items` table.
+3. The application matches each food name to a `food_id` in the `integration_food_items` table.
    - If multiple foods match, the user selects the correct option.
    - If the quantity is missing, the application asks the user to provide it.
 4. The user reviews and confirms the meal.
-5. The application inserts the confirmed food IDs and quantities into the `etl_staging` table.
-6. A database trigger executes a stored procedure that calculates calories and nutrients using data from `food_items` and saves the results in `meal_entries`.
+5. The application inserts the confirmed food IDs and quantities into the `staging_records` table.
+6. A database trigger executes a stored procedure that calculates calories and nutrients using data from `integration_food_items` and saves the results in `integration_meals`.
 7. The dashboard image is generated or updated using the processed meal entries.
 
 ## Project Structure
@@ -179,9 +179,9 @@ Use `/help`, `/profile`, `/goal`, `/history`, `/dashboard` and `/logout`. The te
 
 1. Describe a meal, for example `I ate 150g banana and 100g apple`.
 2. Gemini extracts names and grams, not nutrition values. Missing amounts require clarification.
-3. Python matches names against `food_items`; review food choices and quantities.
-4. Confirm the meal. `db.save_meal` inserts the approved payload into `etl_staging`.
-5. The PostgreSQL trigger calls `process_staging_record`, calculates nutrients from reference serving sizes and inserts `meal_entries`. Invalid payloads fail without partial meal entries.
+3. Python matches names against `integration_food_items`; review food choices and quantities.
+4. Confirm the meal. `db.save_meal` inserts the approved payload into `staging_records`.
+5. The PostgreSQL trigger calls `process_staging_record`, calculates nutrients from reference serving sizes and inserts `integration_meals`. Invalid payloads fail without partial meal entries.
 6. Open Overview or Meal History to view updated records. The Python preview uses the reference calculation in `nutrition/etl.py`.
 
 ## Project structure

@@ -1,5 +1,12 @@
--- AI-Powered Nutrition and Fitness Management System - phase 1 (meals)
--- Run with: python setup_db.py   (creates everything and loads food_items from the CSV)
+-- AI-Powered Nutrition and Fitness Management System - meals and exercise
+-- Three layers. The layer is the table name prefix:
+--   staging_*       raw approved payloads (AI output + user text), not trusted yet
+--   integration_*   validated rows with calculated values (filled by the procedure + trigger),
+--                   including the reference data (food and exercise tables)
+--   presentation_*  read-only views used by the dashboard and Streamlit
+-- users and user_profiles are application tables (accounts), outside the three ETL layers.
+-- Older databases must be recreated (DROP the old tables, then run python -m database.db again).
+-- Run with: python -m database.db   (creates everything and loads integration_food_items and integration_exercise_items from the CSVs)
 
 CREATE TABLE IF NOT EXISTS users (
     user_id       SERIAL PRIMARY KEY,
@@ -14,10 +21,11 @@ CREATE TABLE IF NOT EXISTS user_profiles (
     height_cm      NUMERIC(5,1) CHECK (height_cm BETWEEN 80 AND 250),
     weight_kg      NUMERIC(5,1) CHECK (weight_kg BETWEEN 20 AND 400),
     activity_level VARCHAR(20)  CHECK (activity_level IN ('sedentary','light','moderate','active','very_active')),
-    goal           VARCHAR(20)  CHECK (goal IN ('lose_weight','gain_muscle','maintain'))
+    goal           VARCHAR(20)  CHECK (goal IN ('lose_weight','gain_muscle','maintain')),
+    sex            VARCHAR(10)  CHECK (sex IN ('male','female'))
 );
 
-CREATE TABLE IF NOT EXISTS food_items (
+CREATE TABLE IF NOT EXISTS integration_food_items (
     food_id         INTEGER PRIMARY KEY,
     food_name       TEXT         NOT NULL,
     serving_size_g  NUMERIC(8,2) NOT NULL CHECK (serving_size_g > 0),
@@ -29,11 +37,19 @@ CREATE TABLE IF NOT EXISTS food_items (
     source          TEXT
 );
 
+-- Exercise reference data (MET values from the 2024 Adult Compendium), loaded from fitness/exercise_met.csv.
+CREATE TABLE IF NOT EXISTS integration_exercise_items (
+    exercise_id   INTEGER PRIMARY KEY,
+    exercise_name TEXT         NOT NULL,
+    met_value     NUMERIC(5,2) NOT NULL CHECK (met_value > 0),
+    source        VARCHAR(100)
+);
+
 -- Payloads approved by the user, waiting to be processed (or already processed).
-CREATE TABLE IF NOT EXISTS etl_staging (
+CREATE TABLE IF NOT EXISTS staging_records (
     id            BIGSERIAL PRIMARY KEY,
     user_id       INTEGER     NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    record_type   VARCHAR(20) NOT NULL DEFAULT 'MEAL' CHECK (record_type IN ('MEAL')),  -- 'EXERCISE' in phase 2
+    record_type   VARCHAR(20) NOT NULL DEFAULT 'MEAL' CHECK (record_type IN ('MEAL','EXERCISE')),
     raw_text      TEXT,
     payload       JSONB       NOT NULL,
     status        VARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','PROCESSED','FAILED')),
@@ -41,14 +57,14 @@ CREATE TABLE IF NOT EXISTS etl_staging (
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
     processed_at  TIMESTAMPTZ
 );
-CREATE INDEX IF NOT EXISTS idx_staging_user_status ON etl_staging (user_id, status);
+CREATE INDEX IF NOT EXISTS idx_staging_records_user_status ON staging_records (user_id, status);
 
 -- One row per food eaten. Main source of the dashboard.
-CREATE TABLE IF NOT EXISTS meal_entries (
+CREATE TABLE IF NOT EXISTS integration_meals (
     entry_id        BIGSERIAL PRIMARY KEY,
     user_id         INTEGER      NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    staging_id      BIGINT       NOT NULL REFERENCES etl_staging(id),
-    food_id         INTEGER      NOT NULL REFERENCES food_items(food_id),
+    staging_id      BIGINT       NOT NULL REFERENCES staging_records(id),
+    food_id         INTEGER      NOT NULL REFERENCES integration_food_items(food_id),
     quantity_g      NUMERIC(8,2) NOT NULL CHECK (quantity_g > 0),
     calories_kcal   NUMERIC(8,2) NOT NULL,
     protein_g       NUMERIC(8,2) NOT NULL,
@@ -58,10 +74,26 @@ CREATE TABLE IF NOT EXISTS meal_entries (
     consumed_at     TIMESTAMPTZ  NOT NULL DEFAULT now(),
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS idx_meal_entries_user_date ON meal_entries (user_id, consumed_at);
+CREATE INDEX IF NOT EXISTS idx_integration_meals_user_date ON integration_meals (user_id, consumed_at);
+
+-- One row per exercise done. Filled by the exercise procedure (T17):
+-- calories_burned = ROUND(MET * weight_kg * duration_minutes / 60, 2). The weight used is stored,
+-- so an old row does not change when the user updates the profile weight later.
+CREATE TABLE IF NOT EXISTS integration_exercises (
+    entry_id         BIGSERIAL PRIMARY KEY,
+    user_id          INTEGER      NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    staging_id       BIGINT       NOT NULL REFERENCES staging_records(id),
+    exercise_id      INTEGER      NOT NULL REFERENCES integration_exercise_items(exercise_id),
+    duration_minutes NUMERIC(6,1) NOT NULL CHECK (duration_minutes > 0),
+    weight_kg        NUMERIC(5,1) NOT NULL CHECK (weight_kg > 0),
+    calories_burned  NUMERIC(8,2) NOT NULL,
+    performed_at     TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    created_at       TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_integration_exercises_user_date ON integration_exercises (user_id, performed_at);
 
 -- Procedure: reads the payload of one PENDING staging row, calculates the nutrients
--- from food_items and inserts one meal_entries row per item.
+-- from integration_food_items and inserts one integration_meals row per item.
 -- Payload format: [{"food_id": 17, "quantity_g": 100}, ...]
 -- It never commits or rolls back by itself. If anything is wrong, the entries of this row
 -- are undone (the BEGIN ... EXCEPTION block is a sub-transaction) and the row becomes FAILED.
@@ -69,11 +101,11 @@ CREATE OR REPLACE PROCEDURE process_staging_record(p_staging_id BIGINT)
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_row      etl_staging%ROWTYPE;
+    v_row      staging_records%ROWTYPE;
     v_expected INTEGER;
     v_inserted INTEGER;
 BEGIN
-    SELECT * INTO v_row FROM etl_staging WHERE id = p_staging_id AND status = 'PENDING' FOR UPDATE;
+    SELECT * INTO v_row FROM staging_records WHERE id = p_staging_id AND status = 'PENDING' FOR UPDATE;
     IF NOT FOUND THEN
         RETURN;                                   -- nothing to do (already processed or unknown id)
     END IF;
@@ -84,7 +116,7 @@ BEGIN
         END IF;
         v_expected := jsonb_array_length(v_row.payload);
 
-        INSERT INTO meal_entries (user_id, staging_id, food_id, quantity_g,
+        INSERT INTO integration_meals (user_id, staging_id, food_id, quantity_g,
                                   calories_kcal, protein_g, carbohydrates_g, fat_g, fibre_g, consumed_at)
         SELECT v_row.user_id, v_row.id, f.food_id, i.quantity_g,
                ROUND(f.calories_kcal   * i.quantity_g / f.serving_size_g, 2),
@@ -97,7 +129,7 @@ BEGIN
                      (e.elem ->> 'quantity_g')::NUMERIC AS quantity_g,
                      e.ord
               FROM jsonb_array_elements(v_row.payload) WITH ORDINALITY AS e(elem, ord)) AS i
-        JOIN food_items f ON f.food_id = i.food_id
+        JOIN integration_food_items f ON f.food_id = i.food_id
         WHERE i.quantity_g > 0
         ORDER BY i.ord;
         GET DIAGNOSTICS v_inserted = ROW_COUNT;
@@ -106,17 +138,18 @@ BEGIN
             RAISE EXCEPTION 'Invalid payload: unknown food_id or quantity not positive.';
         END IF;
 
-        UPDATE etl_staging SET status = 'PROCESSED', error_message = NULL, processed_at = now()
+        UPDATE staging_records SET status = 'PROCESSED', error_message = NULL, processed_at = now()
         WHERE id = v_row.id;
     EXCEPTION WHEN OTHERS THEN
         -- entries of this row were rolled back automatically; keep a safe message only
-        UPDATE etl_staging SET status = 'FAILED', error_message = 'Invalid meal payload. Check food IDs and positive quantities.', processed_at = now()
+        UPDATE staging_records SET status = 'FAILED', error_message = 'Invalid meal payload. Check food IDs and positive quantities.', processed_at = now()
         WHERE id = v_row.id;
     END;
 END;
 $$;
 
--- Trigger: every new staging row is processed right after the insert.
+-- Trigger: every new MEAL staging row is processed right after the insert.
+-- EXERCISE rows are handled by T17 (they stay PENDING until then).
 CREATE OR REPLACE FUNCTION trg_process_staging() RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -126,8 +159,38 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS etl_staging_after_insert ON etl_staging;
-CREATE TRIGGER etl_staging_after_insert
-    AFTER INSERT ON etl_staging
-    FOR EACH ROW WHEN (NEW.status = 'PENDING')
+DROP TRIGGER IF EXISTS staging_records_after_insert ON staging_records;
+CREATE TRIGGER staging_records_after_insert
+    AFTER INSERT ON staging_records
+    FOR EACH ROW WHEN (NEW.status = 'PENDING' AND NEW.record_type = 'MEAL')
     EXECUTE FUNCTION trg_process_staging();
+
+-- ===================== PRESENTATION layer (read-only views) =====================
+-- Days are grouped in UTC, like analytics/dashboard.py.
+CREATE OR REPLACE VIEW presentation_daily_nutrition AS
+SELECT user_id,
+       (consumed_at AT TIME ZONE 'UTC')::date AS day,
+       SUM(calories_kcal)   AS calories_kcal,
+       SUM(protein_g)       AS protein_g,
+       SUM(carbohydrates_g) AS carbohydrates_g,
+       SUM(fat_g)           AS fat_g,
+       SUM(fibre_g)         AS fibre_g
+FROM integration_meals
+GROUP BY user_id, (consumed_at AT TIME ZONE 'UTC')::date;
+
+CREATE OR REPLACE VIEW presentation_daily_exercise AS
+SELECT user_id,
+       (performed_at AT TIME ZONE 'UTC')::date AS day,
+       SUM(duration_minutes) AS duration_minutes,
+       SUM(calories_burned)  AS calories_burned
+FROM integration_exercises
+GROUP BY user_id, (performed_at AT TIME ZONE 'UTC')::date;
+
+CREATE OR REPLACE VIEW presentation_daily_balance AS
+SELECT COALESCE(n.user_id, x.user_id) AS user_id,
+       COALESCE(n.day, x.day)         AS day,
+       COALESCE(n.calories_kcal, 0)   AS calories_in,
+       COALESCE(x.calories_burned, 0) AS calories_out,
+       COALESCE(n.calories_kcal, 0) - COALESCE(x.calories_burned, 0) AS net_calories
+FROM presentation_daily_nutrition n
+FULL JOIN presentation_daily_exercise x ON x.user_id = n.user_id AND x.day = n.day;
