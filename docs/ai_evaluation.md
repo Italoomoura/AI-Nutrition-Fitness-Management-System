@@ -1,5 +1,32 @@
 # AI Output Evaluation
 
+## Running the Evaluation
+
+Run the full evaluation:
+
+```bash
+python tests/evaluate_ai.py
+```
+
+Run a limited number of test cases:
+
+```bash
+python tests/evaluate_ai.py --limit 10
+```
+
+The `--limit` option evaluates only the first N test cases. This is useful for quick testing without running the entire dataset.
+
+Control the delay between Gemini requests:
+
+```bash
+python tests/evaluate_ai.py --limit 10 --delay 1
+```
+
+The `--delay` option specifies the waiting time in seconds between requests. Its default value is 5 seconds.
+
+---
+
+
 - Model: Gemini (gemini-3.5-flash-lite)
 - Date: 2026-12-05 20:30:40
 - Total test cases: 200

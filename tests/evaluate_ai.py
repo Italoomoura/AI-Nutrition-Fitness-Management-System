@@ -15,6 +15,7 @@ from google.genai import types
 
 import config
 from assistant.assistant import SYSTEM_PROMPT, parse_items
+from nutrition.etl import normalize, singularize
 
 
 PROMPT_VERSION = hashlib.sha256(
@@ -27,19 +28,22 @@ CASES_FILE = BASE_DIR / "ai_cases.json"
 RESULTS_FILE = BASE_DIR.parent / "docs" / "ai_evaluation.md"
 
 
+def food_key(item):
+    """Create a consistent comparison key for a food item."""
+    name = " ".join(
+        singularize(word)
+        for word in normalize(item["food_name"]).split()
+    )
+
+    return name, item["quantity_g"]
+
+
 def exact_match(expected, actual):
-    """Check whether the expected and actual food outputs match."""
-    if len(expected) != len(actual):
-        return False
+    """Compare food outputs regardless of order, case or common plurals."""
+    expected_items = sorted(food_key(item) for item in expected)
+    actual_items = sorted(food_key(item) for item in actual)
 
-    for exp, act in zip(expected, actual):
-        if (
-            exp["food_name"].lower() != act["food_name"].lower()
-            or exp["quantity_g"] != act["quantity_g"]
-        ):
-            return False
-
-    return True
+    return expected_items == actual_items
 
 
 def schema_is_valid(raw_output):
@@ -91,7 +95,11 @@ def evaluate_with_gemini(user_input):
                 ),
             )
 
-            raw_output = response.text or "[]"
+            raw_output = response.text
+
+            if not raw_output or not raw_output.strip():
+                raise ValueError("Empty AI response")
+
             usage = response.usage_metadata
 
             input_tokens = usage.prompt_token_count if usage else 0
@@ -127,7 +135,18 @@ def main():
         default=None,
         help="Number of test cases to evaluate"
     )
+
+    parser.add_argument(
+        "--delay",
+        type=float,
+        default=5.0,
+        help="Seconds to wait between Gemini requests (default: 5)"
+    )
+
     args = parser.parse_args()
+
+    if args.delay < 0:
+        parser.error("--delay cannot be negative")
 
     with CASES_FILE.open(encoding="utf-8") as file:
         cases = json.load(file)["test_cases"]
@@ -206,16 +225,42 @@ def main():
                 "error": error_message
             })
 
-        time.sleep(5)
+        if args.delay:
+            time.sleep(args.delay)
 
     total = len(cases)
 
-    evaluated_count = token_requests
+    evaluated_count = total - len(api_errors)
 
     accuracy = (
         passed / evaluated_count * 100
         if evaluated_count else 0
     )
+
+
+    category_stats = {}
+
+    api_error_ids = {
+        error["test_id"] for error in api_errors
+    }
+
+    for result in results:
+        if result["test_id"] in api_error_ids:
+            continue
+
+        category = result["category"]
+
+        if category not in category_stats:
+            category_stats[category] = {
+                "passed": 0,
+                "total": 0
+            }
+
+        category_stats[category]["total"] += 1
+
+        if result["passed"]:
+            category_stats[category]["passed"] += 1
+
 
     schema_valid_rate = (
         schema_valid_count / token_requests * 100
@@ -235,7 +280,30 @@ def main():
     report = [
         "# AI Output Evaluation",
         "",
-        f"- Model: Gemini ({__import__('config').GEMINI_MODEL})",
+        "## Running the Evaluation",
+        "",
+        "Run the full evaluation:",
+        "```bash",
+        "python tests/evaluate_ai.py",
+        "```",
+        "",
+        "Run a limited number of test cases:",
+        "```bash",
+        "python tests/evaluate_ai.py --limit 10",
+        "```",
+        "",
+        "The `--limit` option evaluates only the first N test cases. "
+        "This is useful for quick testing without running the entire dataset.",
+        "",
+        "Control the delay between Gemini requests:",
+        "```bash",
+        "python tests/evaluate_ai.py --limit 10 --delay 1",
+        "```",
+        "",
+        "The `--delay` option specifies the waiting time in seconds "
+        "between requests. Its default value is 5 seconds.",
+        "",
+        f"- Model: Gemini ({config.GEMINI_MODEL})",
         f"- Date: {time.strftime('%Y-%m-%d %H:%M:%S')}",
         f"- Total test cases: {total}",
         f"- Passed: {passed}",
@@ -254,6 +322,24 @@ def main():
         "## AI Output Failures",
         ""
     ]
+
+    report.extend([
+        "## Accuracy by Category",
+        ""
+    ])
+
+    for category, stats in sorted(category_stats.items()):
+        category_accuracy = (
+            stats["passed"] / stats["total"] * 100
+            if stats["total"] else 0
+        )
+
+        report.append(
+            f"- **{category}**: {stats['passed']}/{stats['total']} "
+            f"({category_accuracy:.2f}%)"
+        )
+
+    report.append("")
 
     for result in results:
         if result["test_id"] in failed_cases:
