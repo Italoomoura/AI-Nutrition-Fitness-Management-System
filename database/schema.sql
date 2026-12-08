@@ -76,25 +76,28 @@ CREATE TABLE IF NOT EXISTS integration_meals (
 );
 CREATE INDEX IF NOT EXISTS idx_integration_meals_user_date ON integration_meals (user_id, consumed_at);
 
--- One row per exercise done. Filled by the exercise procedure (T17):
--- calories_burned = ROUND(MET * weight_kg * duration_minutes / 60, 2). The weight used is stored,
+-- One row per exercise done. Filled by process_staging_record for EXERCISE rows:
+-- calories_burned_kcal = ROUND(MET * weight_kg * duration_min / 60, 2). The weight used is stored,
 -- so an old row does not change when the user updates the profile weight later.
 CREATE TABLE IF NOT EXISTS integration_exercises (
     entry_id         BIGSERIAL PRIMARY KEY,
     user_id          INTEGER      NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     staging_id       BIGINT       NOT NULL REFERENCES staging_records(id),
     exercise_id      INTEGER      NOT NULL REFERENCES integration_exercise_items(exercise_id),
-    duration_minutes NUMERIC(6,1) NOT NULL CHECK (duration_minutes > 0),
-    weight_kg        NUMERIC(5,1) NOT NULL CHECK (weight_kg > 0),
-    calories_burned  NUMERIC(8,2) NOT NULL,
+    duration_min        NUMERIC(7,2) NOT NULL CHECK (duration_min > 0),
+    weight_kg_used      NUMERIC(5,1) NOT NULL CHECK (weight_kg_used > 0),
+    calories_burned_kcal NUMERIC(9,2) NOT NULL,
     performed_at     TIMESTAMPTZ  NOT NULL DEFAULT now(),
     created_at       TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_integration_exercises_user_date ON integration_exercises (user_id, performed_at);
 
--- Procedure: reads the payload of one PENDING staging row, calculates the nutrients
--- from integration_food_items and inserts one integration_meals row per item.
--- Payload format: [{"food_id": 17, "quantity_g": 100}, ...]
+-- Procedure: reads the payload of one PENDING staging row and calculates the values.
+--   MEAL:     [{"food_id": 17, "quantity_g": 100}, ...]
+--             one integration_meals row per item, nutrients from integration_food_items.
+--   EXERCISE: [{"exercise_id": 3, "duration_min": 30}, ...]
+--             one integration_exercises row per item, calories = ROUND(MET * weight_kg * duration_min / 60, 2)
+--             with the weight from user_profiles (the weight used is stored in the row).
 -- It never commits or rolls back by itself. If anything is wrong, the entries of this row
 -- are undone (the BEGIN ... EXCEPTION block is a sub-transaction) and the row becomes FAILED.
 CREATE OR REPLACE PROCEDURE process_staging_record(p_staging_id BIGINT)
@@ -104,6 +107,7 @@ DECLARE
     v_row      staging_records%ROWTYPE;
     v_expected INTEGER;
     v_inserted INTEGER;
+    v_weight   NUMERIC;
 BEGIN
     SELECT * INTO v_row FROM staging_records WHERE id = p_staging_id AND status = 'PENDING' FOR UPDATE;
     IF NOT FOUND THEN
@@ -111,45 +115,77 @@ BEGIN
     END IF;
 
     BEGIN
-        IF jsonb_typeof(v_row.payload) <> 'array' OR jsonb_array_length(v_row.payload) = 0 THEN
-            RAISE EXCEPTION 'Payload must be a non-empty list of foods.';
-        END IF;
-        v_expected := jsonb_array_length(v_row.payload);
+        IF v_row.record_type = 'MEAL' THEN
+            IF jsonb_typeof(v_row.payload) <> 'array' OR jsonb_array_length(v_row.payload) = 0 THEN
+                RAISE EXCEPTION 'Payload must be a non-empty list of foods.';
+            END IF;
+            v_expected := jsonb_array_length(v_row.payload);
 
-        INSERT INTO integration_meals (user_id, staging_id, food_id, quantity_g,
-                                  calories_kcal, protein_g, carbohydrates_g, fat_g, fibre_g, consumed_at)
-        SELECT v_row.user_id, v_row.id, f.food_id, i.quantity_g,
-               ROUND(f.calories_kcal   * i.quantity_g / f.serving_size_g, 2),
-               ROUND(f.protein_g       * i.quantity_g / f.serving_size_g, 2),
-               ROUND(f.carbohydrates_g * i.quantity_g / f.serving_size_g, 2),
-               ROUND(f.fat_g           * i.quantity_g / f.serving_size_g, 2),
-               ROUND(f.fibre_g         * i.quantity_g / f.serving_size_g, 2),
-               v_row.created_at
-        FROM (SELECT (e.elem ->> 'food_id')::INTEGER AS food_id,
-                     (e.elem ->> 'quantity_g')::NUMERIC AS quantity_g,
-                     e.ord
-              FROM jsonb_array_elements(v_row.payload) WITH ORDINALITY AS e(elem, ord)) AS i
-        JOIN integration_food_items f ON f.food_id = i.food_id
-        WHERE i.quantity_g > 0
-        ORDER BY i.ord;
-        GET DIAGNOSTICS v_inserted = ROW_COUNT;
+            INSERT INTO integration_meals (user_id, staging_id, food_id, quantity_g,
+                                      calories_kcal, protein_g, carbohydrates_g, fat_g, fibre_g, consumed_at)
+            SELECT v_row.user_id, v_row.id, f.food_id, i.quantity_g,
+                   ROUND(f.calories_kcal   * i.quantity_g / f.serving_size_g, 2),
+                   ROUND(f.protein_g       * i.quantity_g / f.serving_size_g, 2),
+                   ROUND(f.carbohydrates_g * i.quantity_g / f.serving_size_g, 2),
+                   ROUND(f.fat_g           * i.quantity_g / f.serving_size_g, 2),
+                   ROUND(f.fibre_g         * i.quantity_g / f.serving_size_g, 2),
+                   v_row.created_at
+            FROM (SELECT (e.elem ->> 'food_id')::INTEGER AS food_id,
+                         (e.elem ->> 'quantity_g')::NUMERIC AS quantity_g,
+                         e.ord
+                  FROM jsonb_array_elements(v_row.payload) WITH ORDINALITY AS e(elem, ord)) AS i
+            JOIN integration_food_items f ON f.food_id = i.food_id
+            WHERE i.quantity_g > 0
+            ORDER BY i.ord;
+            GET DIAGNOSTICS v_inserted = ROW_COUNT;
 
-        IF v_inserted <> v_expected THEN
-            RAISE EXCEPTION 'Invalid payload: unknown food_id or quantity not positive.';
+            IF v_inserted <> v_expected THEN
+                RAISE EXCEPTION 'Invalid payload: unknown food_id or quantity not positive.';
+            END IF;
+        ELSIF v_row.record_type = 'EXERCISE' THEN
+            IF jsonb_typeof(v_row.payload) <> 'array' OR jsonb_array_length(v_row.payload) = 0 THEN
+                RAISE EXCEPTION 'Payload must be a non-empty list of exercises.';
+            END IF;
+            v_expected := jsonb_array_length(v_row.payload);
+
+            SELECT weight_kg INTO v_weight FROM user_profiles WHERE user_id = v_row.user_id;
+            IF v_weight IS NULL THEN
+                RAISE EXCEPTION 'The user has no weight in the profile.';
+            END IF;
+
+            INSERT INTO integration_exercises (user_id, staging_id, exercise_id, duration_min,
+                                               weight_kg_used, calories_burned_kcal, performed_at)
+            SELECT v_row.user_id, v_row.id, x.exercise_id, i.duration_min, v_weight,
+                   ROUND(x.met_value * v_weight * i.duration_min / 60, 2),
+                   v_row.created_at
+            FROM (SELECT (e.elem ->> 'exercise_id')::INTEGER AS exercise_id,
+                         (e.elem ->> 'duration_min')::NUMERIC AS duration_min,
+                         e.ord
+                  FROM jsonb_array_elements(v_row.payload) WITH ORDINALITY AS e(elem, ord)) AS i
+            JOIN integration_exercise_items x ON x.exercise_id = i.exercise_id
+            WHERE i.duration_min > 0
+            ORDER BY i.ord;
+            GET DIAGNOSTICS v_inserted = ROW_COUNT;
+
+            IF v_inserted <> v_expected THEN
+                RAISE EXCEPTION 'Invalid payload: unknown exercise_id or duration not positive.';
+            END IF;
         END IF;
 
         UPDATE staging_records SET status = 'PROCESSED', error_message = NULL, processed_at = now()
         WHERE id = v_row.id;
     EXCEPTION WHEN OTHERS THEN
         -- entries of this row were rolled back automatically; keep a safe message only
-        UPDATE staging_records SET status = 'FAILED', error_message = 'Invalid meal payload. Check food IDs and positive quantities.', processed_at = now()
+        UPDATE staging_records SET status = 'FAILED', processed_at = now(),
+               error_message = CASE v_row.record_type
+                   WHEN 'EXERCISE' THEN 'Invalid exercise payload. Check exercise IDs, positive minutes and the weight in your profile.'
+                   ELSE 'Invalid meal payload. Check food IDs and positive quantities.' END
         WHERE id = v_row.id;
     END;
 END;
 $$;
 
--- Trigger: every new MEAL staging row is processed right after the insert.
--- EXERCISE rows are handled by T17 (they stay PENDING until then).
+-- Trigger: every new staging row (MEAL or EXERCISE) is processed right after the insert.
 CREATE OR REPLACE FUNCTION trg_process_staging() RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -162,7 +198,7 @@ $$;
 DROP TRIGGER IF EXISTS staging_records_after_insert ON staging_records;
 CREATE TRIGGER staging_records_after_insert
     AFTER INSERT ON staging_records
-    FOR EACH ROW WHEN (NEW.status = 'PENDING' AND NEW.record_type = 'MEAL')
+    FOR EACH ROW WHEN (NEW.status = 'PENDING')
     EXECUTE FUNCTION trg_process_staging();
 
 -- ===================== PRESENTATION layer (read-only views) =====================
@@ -181,8 +217,8 @@ GROUP BY user_id, (consumed_at AT TIME ZONE 'UTC')::date;
 CREATE OR REPLACE VIEW presentation_daily_exercise AS
 SELECT user_id,
        (performed_at AT TIME ZONE 'UTC')::date AS day,
-       SUM(duration_minutes) AS duration_minutes,
-       SUM(calories_burned)  AS calories_burned
+       SUM(duration_min)           AS duration_min,
+       SUM(calories_burned_kcal)   AS calories_burned_kcal
 FROM integration_exercises
 GROUP BY user_id, (performed_at AT TIME ZONE 'UTC')::date;
 
@@ -190,7 +226,7 @@ CREATE OR REPLACE VIEW presentation_daily_balance AS
 SELECT COALESCE(n.user_id, x.user_id) AS user_id,
        COALESCE(n.day, x.day)         AS day,
        COALESCE(n.calories_kcal, 0)   AS calories_in,
-       COALESCE(x.calories_burned, 0) AS calories_out,
-       COALESCE(n.calories_kcal, 0) - COALESCE(x.calories_burned, 0) AS net_calories
+       COALESCE(x.calories_burned_kcal, 0) AS calories_out,
+       COALESCE(n.calories_kcal, 0) - COALESCE(x.calories_burned_kcal, 0) AS net_calories
 FROM presentation_daily_nutrition n
 FULL JOIN presentation_daily_exercise x ON x.user_id = n.user_id AND x.day = n.day;

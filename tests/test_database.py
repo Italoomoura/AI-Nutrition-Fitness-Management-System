@@ -1,12 +1,13 @@
 """Database and end-to-end tests. They need a PostgreSQL: set TEST_DATABASE_URL (the test database is wiped)."""
 import main
+import uuid
 import pytest
 
 from analytics import dashboard
 from decimal import Decimal
 
 from database import db
-from nutrition.etl import NUTRIENT_FIELDS, calculate_nutrients, load_food_dataset
+from nutrition.etl import NUTRIENT_FIELDS, calculate_burned, calculate_nutrients, load_food_dataset
 from tests.conftest import SAMPLE
 
 
@@ -247,14 +248,6 @@ def test_reload_updates_a_changed_met_value(pg, tmp_path):
     db.load_exercise_items(pg)  # restore the real data for the other tests
 
 
-def test_exercise_staging_row_is_accepted_and_does_not_touch_meals(pg):
-    uid = make_user(pg, "exercise_user")
-    status, err, entries = db.save_exercise(pg, uid, "I ran 30 minutes", [{"exercise_id": 1, "duration_minutes": 30}])
-    assert status == "PENDING" and entries == []     # processed by the exercise procedure in T17
-    assert pg.execute("SELECT count(*) AS n FROM integration_meals WHERE user_id = %s", (uid,)).fetchone()["n"] == 0
-    assert db.get_exercises(pg, uid) == []
-
-
 def test_sex_can_be_saved_and_invalid_value_is_rejected(pg):
     uid = make_user(pg, "sex_user")
     db.update_profile(pg, uid, sex="female")
@@ -280,11 +273,90 @@ def test_presentation_views_exist_and_aggregate_by_day(pg):
             (uid, sid, food, kcal),
         )
     pg.execute(
-        """INSERT INTO integration_exercises (user_id, staging_id, exercise_id, duration_minutes, weight_kg,
-                                         calories_burned, performed_at)
+        """INSERT INTO integration_exercises (user_id, staging_id, exercise_id, duration_min, weight_kg_used,
+                                         calories_burned_kcal, performed_at)
            VALUES (%s, %s, 1, 30, 70, 200, '2026-01-05 18:00+00')""",
         (uid, sid),
     )
     pg.commit()
     row = pg.execute("SELECT * FROM presentation_daily_balance WHERE user_id = %s", (uid,)).fetchone()
     assert (row["calories_in"], row["calories_out"], row["net_calories"]) == (150, 200, -50)
+
+
+# ---- exercise procedure (T17)
+def exercise_user(pg, name, weight=70):
+    uid = make_user(pg, f"{name}_{uuid.uuid4().hex[:8]}")      # the test database is shared, names must be unique
+    if weight is not None:
+        db.update_profile(pg, uid, weight_kg=weight)
+    return uid
+
+
+def met_of(pg, exercise_id):
+    return pg.execute("SELECT met_value FROM integration_exercise_items WHERE exercise_id = %s", (exercise_id,)).fetchone()["met_value"]
+
+
+def count_exercises(pg, uid):
+    return pg.execute("SELECT count(*) AS n FROM integration_exercises WHERE user_id = %s", (uid,)).fetchone()["n"]
+
+
+@pytest.mark.parametrize("weight, minutes", [(70, 30), (82.5, 45), (55.3, 7.5)])
+def test_valid_exercise_matches_python_reference(pg, weight, minutes):
+    uid = exercise_user(pg, "ex_ref", weight)
+    ids = [r["exercise_id"] for r in pg.execute("SELECT exercise_id FROM integration_exercise_items ORDER BY exercise_id LIMIT 2").fetchall()]
+    status, err, entries = db.save_exercise(
+        pg, uid, "test", [{"exercise_id": i, "duration_min": minutes} for i in ids])
+    assert status == "PROCESSED" and err is None and len(entries) == 2
+    for entry, exercise_id in zip(entries, ids):
+        expected = calculate_burned(met_of(pg, exercise_id), weight, minutes)
+        assert entry["calories_burned_kcal"] == expected
+        assert entry["weight_kg_used"] == Decimal(str(weight)) and entry["duration_min"] == Decimal(str(minutes))
+
+
+@pytest.mark.parametrize("payload", [
+    [{"exercise_id": 999999, "duration_min": 30}],                      # unknown id
+    [{"exercise_id": 1, "duration_min": 0}],                            # zero duration
+    [{"exercise_id": 1, "duration_min": -5}],                           # negative duration
+    [],                                                                 # empty payload
+    [{"exercise_id": 1, "duration_min": 30}, {"exercise_id": 999999, "duration_min": 10}],  # one bad item
+])
+def test_invalid_exercise_payload_fails_and_keeps_no_entries(pg, payload):
+    uid = exercise_user(pg, "ex_bad")
+    status, err, entries = db.save_exercise(pg, uid, "test", payload)
+    assert status == "FAILED" and entries == [] and count_exercises(pg, uid) == 0
+    assert err and err.startswith("Invalid exercise payload")        # safe message, no database details
+
+
+def test_exercise_payload_without_duration_fails(pg):
+    uid = exercise_user(pg, "ex_nodur")
+    pg.execute("INSERT INTO staging_records (user_id, record_type, payload) VALUES (%s, 'EXERCISE', %s)",
+               (uid, '[{"exercise_id": 1}]'))
+    pg.commit()
+    row = pg.execute("SELECT status FROM staging_records WHERE user_id = %s", (uid,)).fetchone()
+    assert row["status"] == "FAILED" and count_exercises(pg, uid) == 0
+
+
+def test_exercise_without_weight_fails(pg):
+    uid = exercise_user(pg, "ex_noweight", weight=None)
+    status, err, entries = db.save_exercise(pg, uid, "test", [{"exercise_id": 1, "duration_min": 30}])
+    assert status == "FAILED" and entries == [] and count_exercises(pg, uid) == 0
+    assert "weight" in err
+
+
+def test_exercise_row_is_not_processed_twice_and_keeps_its_weight(pg):
+    uid = exercise_user(pg, "ex_twice", 70)
+    status, _, entries = db.save_exercise(pg, uid, "test", [{"exercise_id": 1, "duration_min": 30}])
+    sid = entries[0]["staging_id"]
+    pg.execute("CALL process_staging_record(%s)", (sid,))     # second call must do nothing
+    pg.commit()
+    assert count_exercises(pg, uid) == 1
+    db.update_profile(pg, uid, weight_kg=90)                   # old rows keep the weight they used
+    row = db.get_exercises(pg, uid)[0]
+    assert row["calories_burned_kcal"] == calculate_burned(met_of(pg, 1), 70, 30)
+
+
+def test_calculate_burned_reference_values():
+    assert calculate_burned(8.0, 70, 30) == Decimal("280.00")
+    assert calculate_burned(3.5, 60, 20) == Decimal("70.00")
+    assert calculate_burned("9.8", "82.5", 45) == Decimal("606.38")
+    with pytest.raises(ValueError):
+        calculate_burned(8, 70, 0)

@@ -177,12 +177,12 @@ def get_entries_for_dashboard(conn, user_id):
 
 
 def save_exercise(conn, user_id, raw_text, items):
-    """Insert the approved exercise payload into the staging table (processed by T17).
+    """Insert the approved exercise payload into the staging table; the trigger calculates the calories.
 
-    items: list of {"exercise_id": int, "duration_minutes": number}.
+    items: list of {"exercise_id": int, "duration_min": number}.
     Returns (status, error_message, entries) where entries are the new integration_exercises rows.
     """
-    payload = [{"exercise_id": int(i["exercise_id"]), "duration_minutes": float(i["duration_minutes"])} for i in items]
+    payload = [{"exercise_id": int(i["exercise_id"]), "duration_min": float(i["duration_min"])} for i in items]
     staging = conn.execute(
         "INSERT INTO staging_records (user_id, record_type, raw_text, payload) VALUES (%s, 'EXERCISE', %s, %s) RETURNING id",
         (user_id, raw_text, json.dumps(payload)),
@@ -202,7 +202,7 @@ def save_exercise(conn, user_id, raw_text, items):
 
 def get_exercises(conn, user_id, limit=50):
     return conn.execute(
-        """SELECT e.entry_id, e.performed_at, e.duration_minutes, e.calories_burned,
+        """SELECT e.entry_id, e.performed_at, e.duration_min, e.calories_burned_kcal,
                   i.exercise_name, i.met_value
            FROM integration_exercises e JOIN integration_exercise_items i USING (exercise_id)
            WHERE e.user_id = %s ORDER BY e.performed_at DESC, e.entry_id DESC LIMIT %s""",
