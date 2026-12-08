@@ -1,4 +1,4 @@
-"""Dashboard file: a PNG with charts, rewritten from meal_entries after every processed entry."""
+"""Dashboard file: a PNG with charts, rewritten from integration_meals after every processed entry."""
 import os
 from pathlib import Path
 
