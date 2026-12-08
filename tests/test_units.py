@@ -15,7 +15,8 @@ FOODS = load_food_dataset(SAMPLE)
 
 # ---- food matching (the four outcomes of the prototype)
 def test_match_single_by_tokens():
-    assert [r["food_id"] for r in match_food("chicken drumstick", FOODS)] == ["6"]
+    matches = match_food("chicken drumstick meat", FOODS)
+    assert [r["food_id"] for r in matches] == ["54"]
 
 
 def test_match_exact_and_plural():
@@ -25,6 +26,9 @@ def test_match_exact_and_plural():
 
 def test_match_ambiguous():
     assert len(match_food("rice", FOODS)) == 2
+
+    matches = match_food("chicken drumstick", FOODS)
+    assert {r["food_id"] for r in matches} == {"53", "54"}
 
 
 def test_match_not_found_and_empty():

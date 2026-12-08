@@ -6,7 +6,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import pytest
 
-SAMPLE = Path(__file__).resolve().parent.parent / "nutrition" / "food_nutrition_sample.csv"
+from nutrition.etl import DATASET_PATH
+
+SAMPLE = DATASET_PATH
 
 
 @pytest.fixture(scope="session")

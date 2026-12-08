@@ -3,3 +3,6 @@ google-genai>=1.0
 pandas
 matplotlib
 pytest
+
+streamlit
+plotly
