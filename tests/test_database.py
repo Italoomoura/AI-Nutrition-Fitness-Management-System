@@ -73,7 +73,7 @@ def test_profile_update(pg):
 
 
 # ---- end-to-end: scripted terminal input, fake AI, real database
-def run_meal(pg, uid, monkeypatch, tmp_path, answers, llm_output='[{"food_name":"banana","quantity_g":150},{"food_name":"apple","quantity_g":100}]'):
+def run_meal(pg, uid, monkeypatch, tmp_path, answers, llm_output='{"foods":[{"food_name":"banana","quantity_g":150},{"food_name":"apple","quantity_g":100}],"exercises":[]}'):
     monkeypatch.setattr(dashboard.config, "OUTPUT_DIR", tmp_path)
     out, it = [], iter(answers)
     monkeypatch.setattr(main, "say", lambda t="": out.append(str(t)))
