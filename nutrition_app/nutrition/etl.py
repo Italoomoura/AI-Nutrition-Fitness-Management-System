@@ -1,0 +1,80 @@
+"""Food dataset loading, name matching and the reference nutrient calculation.
+
+Based on the prototype by M2. What changed: the regular-expression extraction of
+foods from the sentence was removed (the AI Agent does that now) and the display
+code moved to main.py. The calculation here is the *reference*: the stored
+procedure in database/schema.sql must give the same numbers (tests compare them).
+"""
+import csv
+import re
+from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
+
+DATASET_PATH = Path(__file__).parent / "food_nutrition.csv"
+
+NUTRIENT_FIELDS = [
+    "calories_kcal",
+    "protein_g",
+    "carbohydrates_g",
+    "fat_g",
+    "fibre_g",
+]
+
+
+def load_food_dataset(path=DATASET_PATH):
+    """Load all food records from the CSV (used by setup_db.py and the tests)."""
+    with Path(path).open(encoding="utf-8-sig", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def normalize(text):
+    """Lower case and remove punctuation."""
+    return " ".join(re.findall(r"\w+", text.lower()))
+
+
+def singularize(word):
+    """Convert common plural food words to singular."""
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 4 and word.endswith(("ches", "shes", "xes", "oes", "sses")):
+        return word[:-2]
+    if len(word) > 3 and word.endswith("s"):
+        if not word.endswith(("ss", "us", "is")):
+            return word[:-1]
+    return word
+
+
+def match_food(food_name, dataset):
+    """Return the dataset rows that match the name: [] (not found), one row, or several (ambiguous).
+
+    `dataset` is a list of dicts with at least food_id and food_name (CSV rows or database rows).
+    """
+    query = normalize(food_name)
+    if not query:
+        return []
+
+    # Priority 1: exact name
+    exact = [row for row in dataset if normalize(row["food_name"]) == query]
+    if exact:
+        return exact
+
+    # Priority 2: all query words (singular/plural) appear in the food name
+    query_tokens = {singularize(w) for w in query.split()}
+    matches = []
+    for row in dataset:
+        food_tokens = {singularize(w) for w in normalize(row["food_name"]).split()}
+        if query_tokens.issubset(food_tokens):
+            matches.append(row)
+    return matches
+
+
+def calculate_nutrients(row, quantity_g):
+    """Reference calculation: value = quantity / serving_size x reference value, 2 decimals, half up."""
+    quantity = Decimal(str(quantity_g))
+    if quantity <= 0:
+        raise ValueError("Quantity must be positive.")
+    factor = quantity / Decimal(str(row["serving_size_g"]))
+    return {
+        field: (Decimal(str(row[field])) * factor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        for field in NUTRIENT_FIELDS
+    }
