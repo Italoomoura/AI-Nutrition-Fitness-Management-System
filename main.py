@@ -67,7 +67,7 @@ def set_goal(conn, user_id):
         db.update_profile(conn, user_id, goal=GOALS[choice])
         say("Goal saved.")
     else:
-        say("Goal not changed.")
+        say("Invalid or empty selection. Choose 1, 2 or 3. Your goal has not changed.")
 
 
 def show_history(conn, user_id):
@@ -153,19 +153,19 @@ def register(conn):
         return
     password = getpass.getpass("Choose a password (min. 8 characters): ")
     if len(password) < 8:
-        say("The password is too short.")
+        say("Password must contain at least 8 characters.")
         return
     if db.register_user(conn, username, password):
         say("Account created. You can log in now.")
     else:
-        say("That username is already taken.")
+        say("This username already exists. Please choose another username.")
 
 
 def login(conn):
     username = ask("Username: ").strip()
     user_id = db.login_user(conn, username, getpass.getpass("Password: "))
     if user_id is None:
-        say("Wrong username or password.")
+        say("Invalid username or password. Please try again.")
         return
     session(conn, user_id, username)
 
@@ -174,18 +174,39 @@ def main():
     try:
         conn = db.connect()
     except Exception:
-        say("Could not connect to the database. Check DATABASE_URL in your .env file and run setup_db.py.")
+        say(
+            "Could not connect to the database. "
+            "Check DATABASE_URL in your .env file "
+            "and ensure PostgreSQL is running."
+        )
         return
+
     say("AI-Powered Nutrition and Fitness Management System")
-    while True:
-        choice = ask("\n[1] Register  [2] Log in  [3] Quit: ").strip()
-        if choice == "1":
-            register(conn)
-        elif choice == "2":
-            login(conn)
-        elif choice == "3":
-            break
-    conn.close()
+
+    try:
+        while True:
+            choice = ask(
+                "\n[1] Register  [2] Log in  [3] Quit: "
+            ).strip()
+
+            if choice == "1":
+                register(conn)
+
+            elif choice == "2":
+                login(conn)
+
+            elif choice == "3":
+                say("Goodbye!")
+                break
+
+            elif choice.startswith("/"):
+                say("Please log in to access protected commands.")
+
+            else:
+                say("Invalid selection. Please enter 1, 2 or 3.")
+
+    finally:
+        conn.close()
 
 
 if __name__ == "__main__":
