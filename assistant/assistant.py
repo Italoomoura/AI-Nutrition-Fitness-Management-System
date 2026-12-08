@@ -113,7 +113,7 @@ def extract_foods(text, llm=call_gemini):
 # ---------------------------------------------------------------- clarification loop
 # ask(prompt) -> str and say(text) are passed in, so this can be tested without a terminal.
 
-def _ask_number(ask, say, prompt):
+def _ask_number(ask, say, prompt, maximum=MAX_GRAMS, unit="grams", skipped="food"):
     while True:
         answer = ask(prompt).strip().replace(",", ".")
         if answer.lower() in ("", "skip", "/cancel"):
@@ -121,11 +121,39 @@ def _ask_number(ask, say, prompt):
         try:
             value = float(answer)
         except ValueError:
-            say("Please type a number in grams, or press Enter to skip this food.")
+            say(f"Please type a number in {unit}, or press Enter to skip this {skipped}.")
             continue
-        if 0 < value <= MAX_GRAMS:
+        if 0 < value <= maximum:
             return value
-        say("The amount must be between 0 and 10000 grams.")
+        say(f"The {'amount' if unit == 'grams' else 'duration'} must be between 0 and {maximum} {unit}.")
+
+
+def _choose_row(name, rows, name_key, table, skipped, ask, say):
+    """Turn a name into one table row. Ambiguous -> numbered list; not found -> type another name or skip.
+
+    Returns the row, or None if the person skipped. Nothing is guessed.
+    """
+    kind = "foods" if skipped == "food" else "exercises"
+    while True:
+        matches = match_food(name, rows, name_key)
+        if len(matches) == 1:
+            return matches[0]
+        if len(matches) > 1:
+            say(f'"{name}" matches several {kind}:')
+            shown = matches[:10]
+            for number, option in enumerate(shown, start=1):
+                say(f"  {number}. {option[name_key]}")
+            choice = ask(f"Type the number (or press Enter to skip this {skipped}): ").strip()
+            if not choice:
+                return None
+            if choice.isdigit() and 1 <= int(choice) <= len(shown):
+                return shown[int(choice) - 1]
+            say("Invalid choice.")
+        else:
+            say(f'I could not find "{name}" in the {table} table.')
+            name = ask(f"Type another name (or press Enter to skip this {skipped}): ").strip()
+            if not name:
+                return None
 
 
 def resolve_items(items, foods, ask, say):
@@ -136,36 +164,37 @@ def resolve_items(items, foods, ask, say):
     """
     resolved = []
     for item in items:
-        name = item["food_name"]
-        row = None
-        while row is None:
-            matches = match_food(name, foods)
-            if len(matches) == 1:
-                row = matches[0]
-            elif len(matches) > 1:
-                say(f'"{name}" matches several foods:')
-                shown = matches[:10]
-                for number, option in enumerate(shown, start=1):
-                    say(f"  {number}. {option['food_name']}")
-                choice = ask("Type the number (or press Enter to skip this food): ").strip()
-                if not choice:
-                    break
-                if choice.isdigit() and 1 <= int(choice) <= len(shown):
-                    row = shown[int(choice) - 1]
-                else:
-                    say("Invalid choice.")
-            else:
-                say(f'I could not find "{name}" in the food table.')
-                name = ask("Type another name (or press Enter to skip this food): ").strip()
-                if not name:
-                    break
+        row = _choose_row(item["food_name"], foods, "food_name", "food", "food", ask, say)
         if row is None:
             continue
-
         quantity = item["quantity_g"]
         if quantity is None:
             quantity = _ask_number(ask, say, f'How many grams of "{row["food_name"]}"? ')
             if quantity is None:
                 continue
         resolved.append({"food_id": row["food_id"], "food_name": row["food_name"], "quantity_g": quantity})
+    return resolved
+
+
+def resolve_exercises(items, exercises, ask, say):
+    """Return a list of {"exercise_id", "exercise_name", "duration_min"} ready to confirm.
+
+    Same four outcomes as resolve_items: one match -> resolved; several -> numbered list;
+    not found -> type another name or skip; missing or invalid duration -> ask for the minutes.
+    Pressing Enter always skips the item.
+    """
+    resolved = []
+    for item in items:
+        row = _choose_row(item["exercise_name"], exercises, "exercise_name", "exercise", "exercise", ask, say)
+        if row is None:
+            continue
+        minutes = item["duration_min"]
+        if minutes is None:
+            minutes = _ask_number(
+                ask, say, f'How many minutes of "{row["exercise_name"]}"? ',
+                maximum=MAX_MINUTES, unit="minutes", skipped="exercise",
+            )
+            if minutes is None:
+                continue
+        resolved.append({"exercise_id": row["exercise_id"], "exercise_name": row["exercise_name"], "duration_min": minutes})
     return resolved
