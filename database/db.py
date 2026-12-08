@@ -133,6 +133,10 @@ def load_foods(conn):
     return conn.execute("SELECT * FROM integration_food_items ORDER BY food_id").fetchall()
 
 
+def load_exercises(conn):
+    return conn.execute("SELECT * FROM integration_exercise_items ORDER BY exercise_id").fetchall()
+
+
 def save_meal(conn, user_id, raw_text, items):
     """Insert the approved payload into the staging table. The trigger processes it right away.
 
