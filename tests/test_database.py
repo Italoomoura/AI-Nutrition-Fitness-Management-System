@@ -41,13 +41,40 @@ def test_unknown_food_creates_no_entries_and_is_failed(pg):
 
 
 def test_bad_payloads_fail_safely(pg):
+    """Invalid payloads must fail safely and create no meal entries."""
     uid = make_user(pg, "dina")
-    for payload in ('[]', '{"a": 1}', '[{"food_id": 1, "quantity_g": -5}]'):
-        row = pg.execute("INSERT INTO etl_staging (user_id, payload) VALUES (%s, %s::jsonb) RETURNING id", (uid, payload)).fetchone()
-        pg.commit()
-        status = pg.execute("SELECT status FROM etl_staging WHERE id = %s", (row["id"],)).fetchone()["status"]
-        assert status == "FAILED"
-    assert pg.execute("SELECT count(*) AS n FROM meal_entries WHERE user_id = %s", (uid,)).fetchone()["n"] == 0
+    invalid_payloads = (
+        '[]',
+        '{"a": 1}',
+        '[{"food_id": 1, "quantity_g": -5}]',
+        '[{"food_id": 1, "quantity_g": 0}]',
+        '[{"quantity_g": 100}]',
+        '[{"food_id": "not-an-integer", "quantity_g": 100}]',
+    )
+    safe_message = "Invalid meal payload. Check food IDs and positive quantities."
+
+    for payload in invalid_payloads:
+        row = pg.execute(
+            "INSERT INTO etl_staging (user_id, payload) VALUES (%s, %s::jsonb) RETURNING id",
+            (uid, payload),
+        ).fetchone()
+
+        staging = pg.execute(
+            "SELECT status, error_message FROM etl_staging WHERE id = %s",
+            (row["id"],),
+        ).fetchone()
+
+        assert staging["status"] == "FAILED"
+        assert staging["error_message"] == safe_message
+        assert pg.execute(
+            "SELECT count(*) AS n FROM meal_entries WHERE staging_id = %s",
+            (row["id"],),
+        ).fetchone()["n"] == 0
+
+    assert pg.execute(
+        "SELECT count(*) AS n FROM meal_entries WHERE user_id = %s",
+        (uid,),
+    ).fetchone()["n"] == 0
 
 
 def test_procedure_does_not_duplicate(pg):

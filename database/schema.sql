@@ -110,7 +110,7 @@ BEGIN
         WHERE id = v_row.id;
     EXCEPTION WHEN OTHERS THEN
         -- entries of this row were rolled back automatically; keep a safe message only
-        UPDATE etl_staging SET status = 'FAILED', error_message = LEFT(SQLERRM, 200), processed_at = now()
+        UPDATE etl_staging SET status = 'FAILED', error_message = 'Invalid meal payload. Check food IDs and positive quantities.', processed_at = now()
         WHERE id = v_row.id;
     END;
 END;
