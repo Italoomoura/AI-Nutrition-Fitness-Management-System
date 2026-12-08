@@ -298,3 +298,74 @@ def test_unrelated_message_does_not_save_anything(monkeypatch):
 
     assert save_calls == []
     assert any("food" in message.lower() for message in messages)
+
+def test_record_meal_save_failure_does_not_refresh_dashboard(monkeypatch):
+    messages = []
+    dashboard_calls = []
+
+    monkeypatch.setattr(
+        main.assistant,
+        "extract_foods",
+        lambda text, llm: [{"food_name": "rice", "quantity_g": 100}]
+    )
+
+    monkeypatch.setattr(
+        main.assistant,
+        "resolve_items",
+        lambda items, foods, ask, say: [
+            {"food_name": "Rice", "quantity_g": 100}
+        ]
+    )
+
+    monkeypatch.setattr(main, "ask", lambda prompt: "y")
+    monkeypatch.setattr(main, "say", lambda text="": messages.append(text))
+
+    monkeypatch.setattr(
+        main.db,
+        "save_meal",
+        lambda *args: ("FAILED", "Database unavailable", [])
+    )
+
+    monkeypatch.setattr(
+        main,
+        "refresh_dashboard",
+        lambda *args: dashboard_calls.append(args)
+    )
+
+    main.record_meal(
+        None, 1, "tester", FOODS, "I ate 100g of rice"
+    )
+
+    assert any("could not be saved" in message for message in messages)
+    assert dashboard_calls == []
+
+
+def test_record_meal_assistant_error_does_not_save_or_refresh_dashboard(monkeypatch):
+    messages = []
+    save_calls = []
+    dashboard_calls = []
+
+    def raise_assistant_error(text, llm):
+        raise assistant.AssistantError("AI service unavailable")
+
+    monkeypatch.setattr(
+        main.assistant, "extract_foods", raise_assistant_error
+    )
+    monkeypatch.setattr(
+        main.db, "save_meal", lambda *args: save_calls.append(args)
+    )
+    monkeypatch.setattr(
+        main, "refresh_dashboard",
+        lambda *args: dashboard_calls.append(args)
+    )
+    monkeypatch.setattr(
+        main, "say", lambda text="": messages.append(text)
+    )
+
+    main.record_meal(
+        None, 1, "tester", FOODS, "I ate 100g of rice"
+    )
+
+    assert any("AI service unavailable" in message for message in messages)
+    assert save_calls == []
+    assert dashboard_calls == []

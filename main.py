@@ -174,7 +174,7 @@ def main():
     try:
         conn = db.connect()
     except Exception:
-        say("Could not connect to the database. Check DATABASE_URL in your .env file and run setup_db.py.")
+        say("Could not connect to database. Check DATABASE_URL in your .env file and run python -m database.db.")
         return
     say("AI-Powered Nutrition and Fitness Management System")
     while True:
