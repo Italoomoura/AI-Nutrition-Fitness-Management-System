@@ -214,5 +214,5 @@ if __name__ == "__main__":
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else DATASET_PATH
     with psycopg.connect(config.DATABASE_URL) as connection:
         foods = setup(connection, path)
-        exercises = connection.execute("SELECT count(*) AS n FROM integration_exercise_items").fetchone()["n"]
+        exercises = connection.execute("SELECT count(*) AS n FROM integration_exercise_items").fetchone()[0]
         print(f"Database ready. {foods} foods and {exercises} exercises loaded.")
