@@ -13,7 +13,8 @@ FOODS = load_food_dataset(SAMPLE)
 
 # ---- food matching (the four outcomes of the prototype)
 def test_match_single_by_tokens():
-    assert [r["food_id"] for r in match_food("chicken drumstick", FOODS)] == ["6"]
+    matches = match_food("chicken drumstick meat", FOODS)
+    assert [r["food_id"] for r in matches] == ["54"]
 
 
 def test_match_exact_and_plural():
@@ -23,6 +24,9 @@ def test_match_exact_and_plural():
 
 def test_match_ambiguous():
     assert len(match_food("rice", FOODS)) == 2
+
+    matches = match_food("chicken drumstick", FOODS)
+    assert {r["food_id"] for r in matches} == {"53", "54"}
 
 
 def test_match_not_found_and_empty():
@@ -76,11 +80,26 @@ def scripted(answers):
 
 
 def test_flow_ready_quantity_and_ambiguous():
-    items = [{"food_name": "banana", "quantity_g": 150},
-             {"food_name": "chicken drumstick", "quantity_g": None},
-             {"food_name": "rice", "quantity_g": 100}]
-    out = assistant.resolve_items(items, FOODS, scripted(["250", "2"]), lambda t: None)
-    assert [(i["food_id"], i["quantity_g"]) for i in out] == [("1", 150), ("6", 250.0), ("4", 100)]
+    items = [
+        {"food_name": "banana", "quantity_g": 150},
+        {"food_name": "chicken drumstick", "quantity_g": None},
+        {"food_name": "rice", "quantity_g": 100},
+    ]
+
+    out = assistant.resolve_items(
+        items,
+        FOODS,
+        scripted(["2", "250", "2"]),
+        lambda t: None,
+    )
+
+    assert [
+        (i["food_id"], i["quantity_g"]) for i in out
+    ] == [
+        ("1", 150),
+        ("54", 250.0),
+        ("62", 100),
+    ]
 
 
 def test_flow_not_found_then_skip_and_retry():
