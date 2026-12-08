@@ -18,6 +18,8 @@ config.py                reads settings from .env
 assistant/assistant.py   AI Agent: Gemini call, JSON validation, questions to the user
 nutrition/etl.py         food matching and the reference calculation (CSV dataset)
 nutrition/food_nutrition.csv   the 100-food dataset (add it; a small sample is included for tests)
+fitness/exercise_met.csv       Exercise MET reference dataset
+docs/exercise_met_data.md      Exercise data source and verification documentation
 database/schema.sql      tables, procedure and trigger
 database/db.py           connection, setup, accounts and queries
 analytics/dashboard.py   Pandas + Matplotlib dashboard image
@@ -51,5 +53,26 @@ Anything else is treated as a meal description.
 - With a test database (it is wiped!): `TEST_DATABASE_URL=postgresql://user:password@localhost/nutrition_test pytest`
   also tests the trigger and procedure (the SQL result must equal the Python reference), failures, user isolation and the full terminal flow with a fake AI.
 
-## Not done yet
-Exercises (phase 2), and the final 100-food dataset check.
+
+## Exercise MET Reference Data
+
+The project includes an exercise reference dataset containing 30 activity records, including different exercise types and intensity levels, with their corresponding Metabolic Equivalent of Task (MET) values.
+
+**Dataset:** [`fitness/exercise_met.csv`](fitness/exercise_met.csv)
+
+**Documentation:** [`docs/exercise_met_data.md`](docs/exercise_met_data.md)
+
+### Reference Source
+
+The 2024 Adult Compendium of Physical Activities is the primary reference source for the exercise dataset. Activity descriptions, codes and MET values are recorded with references to the Compendium. The dataset is subject to source verification and structural quality checks.
+
+**Research publication:**
+
+Herrmann, S. D., Willis, E. A., Ainsworth, B. E., et al. (2024). *2024 Adult Compendium of Physical Activities: A third update of the energy costs of human activities.* Journal of Sport and Health Science, 13(1), 6–12.
+
+The detailed documentation explains the source, verification method and data quality standards used for this dataset.
+
+## Not Done Yet
+
+- Exercise tracking functionality and integration (Phase 2).
+- Final validation of the 100-food nutrition dataset.
