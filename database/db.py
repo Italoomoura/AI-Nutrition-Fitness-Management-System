@@ -8,17 +8,45 @@ import hmac
 import json
 import os
 import sys
+import csv
 from pathlib import Path
+
 
 import psycopg
 from psycopg.rows import dict_row
 
 import config
 from nutrition.etl import DATASET_PATH, load_food_dataset
+EXERCISE_CSV = Path(__file__).parent.parent / "fitness" / "exercise_met.csv"
 
 
 def connect(url=None):
     return psycopg.connect(url or config.DATABASE_URL, row_factory=dict_row)
+
+def load_exercise_items(conn, csv_path=EXERCISE_CSV):
+    """Load exercise_met.csv into exercise_items. Safe to re-run."""
+    if not Path(csv_path).exists():
+        return 0
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        rows = list(reader)
+    with conn.cursor() as cur:
+        cur.executemany(
+            """INSERT INTO exercise_items (exercise_id, exercise_name, met_value, source)
+               VALUES (%(exercise_id)s, %(exercise_name)s, %(met_value)s, %(source)s)
+               ON CONFLICT (exercise_id) DO NOTHING""",
+            [
+                {
+                    "exercise_id": int(r["exercise_id"]),
+                    "exercise_name": r["exercise_name"].strip(),
+                    "met_value": float(r["met_value"]),
+                    "source": r.get("source") or None,
+                }
+                for r in rows
+            ],
+        )
+    conn.commit()
+    return len(rows)
 
 
 # ---------------------------------------------------------------- setup
@@ -39,6 +67,7 @@ def setup(conn, csv_path=DATASET_PATH):
                    fibre_g = EXCLUDED.fibre_g, source = EXCLUDED.source""",
             [{**r, "source": r.get("source")} for r in rows],
         )
+    exercise_count = load_exercise_items(conn)
     conn.commit()
     return len(rows)
 
@@ -147,6 +176,40 @@ def get_entries_for_dashboard(conn, user_id):
            FROM meal_entries m JOIN food_items f USING (food_id)
            WHERE m.user_id = %s ORDER BY m.consumed_at""",
         (user_id,),
+    ).fetchall()
+
+def save_exercise(conn, user_id, raw_text, items):
+    """Insert an EXERCISE payload into staging."""
+    payload = [{"exercise_id": int(i["exercise_id"]), "duration_minutes": float(i["duration_minutes"])} for i in items]
+    staging = conn.execute(
+        "INSERT INTO staging (user_id, record_type, raw_text, payload) VALUES (%s, 'EXERCISE', %s, %s) RETURNING id",
+        (user_id, raw_text, json.dumps(payload)),
+    ).fetchone()
+    conn.commit()
+    row = conn.execute("SELECT status, error_message FROM staging WHERE id = %s", (staging["id"],)).fetchone()
+    entries = []
+    if row["status"] == "PROCESSED":
+        entries = conn.execute(
+            """SELECT e.*, i.exercise_name, i.met_value
+               FROM exercise_entries e
+               JOIN exercise_items i USING (exercise_id)
+               WHERE e.staging_id = %s AND e.user_id = %s
+               ORDER BY e.entry_id""",
+            (staging["id"], user_id),
+        ).fetchall()
+    return row["status"], row["error_message"], entries
+
+
+def get_exercises(conn, user_id, limit=50):
+    return conn.execute(
+        """SELECT e.entry_id, e.performed_at, e.duration_minutes, e.calories_burned,
+                  i.exercise_name, i.met_value
+           FROM exercise_entries e
+           JOIN exercise_items i USING (exercise_id)
+           WHERE e.user_id = %s
+           ORDER BY e.performed_at DESC
+           LIMIT %s""",
+        (user_id, limit),
     ).fetchall()
 
 
