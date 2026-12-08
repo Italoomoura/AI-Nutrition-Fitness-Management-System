@@ -364,8 +364,12 @@ def main():
             f"- **{error['test_id']}** | {error['error']}"
         )
 
-    RESULTS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    RESULTS_FILE.write_text("\n".join(report), encoding="utf-8")
+    if args.limit is None:
+        RESULTS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        RESULTS_FILE.write_text("\n".join(report), encoding="utf-8")
+        print(f"Report saved to: {RESULTS_FILE}")
+    else:
+        print("\nLimited evaluation completed. Full report was not overwritten.")
 
     print("\nEVALUATION SUMMARY")
     print(f"Total cases: {total}")
@@ -374,7 +378,6 @@ def main():
     print(f"API errors: {len(api_errors)}")
     print(f"Successfully evaluated: {evaluated_count}")
     print(f"Accuracy: {accuracy:.2f}%")
-    print(f"Report saved to: {RESULTS_FILE}")
 
 
 if __name__ == "__main__":
