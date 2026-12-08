@@ -174,17 +174,21 @@ def main():
     try:
         conn = db.connect()
     except Exception:
-        say("Could not connect to the database. Check DATABASE_URL in your .env file and run setup_db.py.")
+        say("Could not connect to database. Check DATABASE_URL in your .env file and run python -m database.db.")
         return
     say("AI-Powered Nutrition and Fitness Management System")
     while True:
         choice = ask("\n[1] Register  [2] Log in  [3] Quit: ").strip()
+
         if choice == "1":
             register(conn)
         elif choice == "2":
             login(conn)
         elif choice == "3":
             break
+        else:
+            say("Please choose 1, 2 or 3.")
+
     conn.close()
 
 
