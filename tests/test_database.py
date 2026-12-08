@@ -107,7 +107,7 @@ def run_meal(pg, uid, monkeypatch, tmp_path, answers, llm_output='{"foods":[{"fo
     monkeypatch.setattr(main, "say", lambda t="": out.append(str(t)))
     monkeypatch.setattr(main, "ask", lambda p: next(it))
     foods = db.load_foods(pg)
-    main.record_meal(pg, uid, "tester", foods, "I ate banana and apple", llm=lambda t: llm_output)
+    main.record_entry(pg, uid, "tester", foods, db.load_exercises(pg), "I ate banana and apple", llm=lambda t: llm_output)
     return "\n".join(out)
 
 
@@ -116,7 +116,7 @@ def test_confirm_saves_and_writes_dashboard(pg, monkeypatch, tmp_path):
 
     text = run_meal(pg, uid, monkeypatch, tmp_path, ["y"])
 
-    assert "Saved." in text
+    assert "Meal saved." in text
     assert "133.50 kcal" in text
 
     # Confirm the dashboard image was created.
