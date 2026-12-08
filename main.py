@@ -8,12 +8,14 @@ import getpass
 from analytics import dashboard
 from assistant import assistant
 from database import db
+from nutrition import targets
 
 ACTIVITY = ["sedentary", "light", "moderate", "active", "very_active"]
 GOALS = {"1": "lose_weight", "2": "gain_muscle", "3": "maintain"}
+SEXES = {"male": "male", "m": "male", "female": "female", "f": "female"}
 
 HELP = """Commands:
-  /profile    view or update age, height, weight and activity level (weight is needed for exercises)
+  /profile    view or update age, height, weight, sex and activity level (weight is needed for exercises)
   /goal       choose lose weight, gain muscle or maintain weight
   /history    list your latest meals and exercises
   /dashboard  rewrite the dashboard image now
@@ -48,6 +50,18 @@ def _number(prompt, low, high, current=None, cast=float):
         say(f"Please type a value between {low} and {high}.")
 
 
+def _ask_sex(current):
+    """male / female, or Enter to keep the current value (or skip when there is none)."""
+    shown = f" [{current}]" if current else ""
+    while True:
+        answer = ask(f"Sex (male or female, Enter to skip){shown}: ").strip().lower()
+        if not answer:
+            return current
+        if answer in SEXES:
+            return SEXES[answer]
+        say("Please type male or female, or press Enter to skip.")
+
+
 def update_profile(conn, user_id):
     profile = db.get_profile(conn, user_id)
     say("Press Enter to keep the value in brackets.")
@@ -56,9 +70,13 @@ def update_profile(conn, user_id):
     weight = _number("Weight (kg)", 20, 400, profile["weight_kg"])
     say("Activity level: " + ", ".join(f"{i}={a}" for i, a in enumerate(ACTIVITY, 1)))
     level = _number("Activity level number", 1, 5, None, int)
-    db.update_profile(conn, user_id, age=age, height_cm=height, weight_kg=weight,
+    sex = _ask_sex(profile.get("sex"))
+    db.update_profile(conn, user_id, age=age, height_cm=height, weight_kg=weight, sex=sex,
                       activity_level=ACTIVITY[level - 1] if level else profile["activity_level"])
     say("Profile saved.")
+    line = targets.format_target(db.get_profile(conn, user_id))
+    if line:
+        say(line)
 
 
 def set_goal(conn, user_id):
