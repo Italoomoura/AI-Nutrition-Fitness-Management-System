@@ -78,3 +78,11 @@ def calculate_nutrients(row, quantity_g):
         field: (Decimal(str(row[field])) * factor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         for field in NUTRIENT_FIELDS
     }
+
+
+def calculate_burned(met_value, weight_kg, duration_min):
+    """Reference calculation: kcal = MET x weight (kg) x duration (min) / 60, 2 decimals, half up."""
+    met, weight, minutes = Decimal(str(met_value)), Decimal(str(weight_kg)), Decimal(str(duration_min))
+    if met <= 0 or weight <= 0 or minutes <= 0:
+        raise ValueError("MET, weight and duration must be positive.")
+    return (met * weight * minutes / Decimal(60)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
