@@ -56,7 +56,7 @@ def test_target_is_never_shown_without_the_label():
     assert format_target({**MALE, "age": None}) is None
 
 
-# ---- /profile asks for sex
+# ---- /profile asks for sex (the last answer is the target weight of T29: Enter skips it)
 def run_profile(monkeypatch, answers, profile, saved):
     out, it = [], iter(answers)
     monkeypatch.setattr(main, "ask", lambda p: next(it))
@@ -73,22 +73,22 @@ def empty_profile(**extra):
 
 def test_profile_asks_for_sex_and_saves_it(monkeypatch):
     saved = {}
-    out = run_profile(monkeypatch, ["30", "180", "80", "3", "Male"], empty_profile(goal="maintain"), saved)
+    out = run_profile(monkeypatch, ["30", "180", "80", "3", "Male", ""], empty_profile(goal="maintain"), saved)
     assert saved["sex"] == "male"
     assert out[-1] == f"Daily calorie target: 2760 kcal ({TARGET_LABEL})"
 
 
 def test_enter_skips_sex_and_shows_no_target(monkeypatch):
     saved = {}
-    out = run_profile(monkeypatch, ["30", "180", "80", "3", ""], empty_profile(goal="maintain"), saved)
+    out = run_profile(monkeypatch, ["30", "180", "80", "3", "", ""], empty_profile(goal="maintain"), saved)
     assert saved["sex"] is None
     assert not any("target" in line.lower() for line in out)
 
 
 def test_invalid_sex_is_asked_again_and_enter_keeps_the_current_value(monkeypatch):
     saved = {}
-    out = run_profile(monkeypatch, ["", "", "", "", "x", "f"], empty_profile(), saved)
+    out = run_profile(monkeypatch, ["", "", "", "", "x", "f", ""], empty_profile(), saved)
     assert saved["sex"] == "female" and any("male or female" in line for line in out)
     saved = {}
-    run_profile(monkeypatch, ["", "", "", "", ""], empty_profile(sex="female"), saved)
+    run_profile(monkeypatch, ["", "", "", "", "", ""], empty_profile(sex="female"), saved)
     assert saved["sex"] == "female"

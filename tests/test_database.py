@@ -360,3 +360,16 @@ def test_calculate_burned_reference_values():
     assert calculate_burned("9.8", "82.5", 45) == Decimal("606.38")
     with pytest.raises(ValueError):
         calculate_burned(8, 70, 0)
+
+
+def test_setup_adds_sex_to_a_profile_table_created_before_it_existed(pg):
+    pg.execute("ALTER TABLE user_profiles DROP COLUMN sex")      # simulate an old database
+    pg.commit()
+    db.setup(pg)
+    db.setup(pg)                                                  # running it again is safe
+    uid = make_user(pg, f"old_db_{uuid.uuid4().hex[:8]}")
+    db.update_profile(pg, uid, sex="male")
+    assert db.get_profile(pg, uid)["sex"] == "male"
+    with pytest.raises(Exception):
+        db.update_profile(pg, uid, sex="other")                   # the CHECK came back too
+    pg.rollback()

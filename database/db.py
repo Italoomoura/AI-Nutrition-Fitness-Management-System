@@ -9,6 +9,8 @@ import hmac
 import json
 import os
 import sys
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import psycopg
@@ -119,13 +121,39 @@ def get_profile(conn, user_id):
 
 
 def update_profile(conn, user_id, **fields):
-    allowed = {"age", "height_cm", "weight_kg", "activity_level", "goal", "sex"}
+    allowed = {"age", "height_cm", "weight_kg", "activity_level", "goal", "sex", "target_weight_kg"}
     fields = {k: v for k, v in fields.items() if k in allowed}
     if not fields:
         return
     assignments = ", ".join(f"{k} = %({k})s" for k in fields)  # keys come from the allow-list above
     conn.execute(f"UPDATE user_profiles SET {assignments} WHERE user_id = %(user_id)s", {**fields, "user_id": user_id})
     conn.commit()
+
+
+# ---------------------------------------------------------------- weight log
+def log_weight(conn, user_id, kg, day=None):
+    """Save the weight of a day (today by default); logging the same day again replaces it. Returns the saved Decimal."""
+    try:
+        kg = Decimal(str(kg))
+    except (InvalidOperation, ValueError):
+        raise ValueError("The weight must be a number.")
+    if not kg.is_finite() or not 20 <= kg <= 400:
+        raise ValueError("The weight must be between 20 and 400 kg.")
+    conn.execute(
+        """INSERT INTO integration_weight_log (user_id, logged_on, weight_kg) VALUES (%s, %s, %s)
+           ON CONFLICT (user_id, logged_on) DO UPDATE SET weight_kg = EXCLUDED.weight_kg""",
+        (user_id, day or date.today(), kg),
+    )
+    conn.commit()
+    return kg
+
+
+def get_weights(conn, user_id):
+    """All weights of the user, oldest first."""
+    return conn.execute(
+        "SELECT logged_on, weight_kg FROM integration_weight_log WHERE user_id = %s ORDER BY logged_on",
+        (user_id,),
+    ).fetchall()
 
 
 # ---------------------------------------------------------------- foods and meals

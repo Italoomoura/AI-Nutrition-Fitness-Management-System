@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS users (
     user_id       SERIAL PRIMARY KEY,
     username      VARCHAR(50)  NOT NULL UNIQUE,
     password_hash TEXT         NOT NULL,
-    created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+    is_synthetic  BOOLEAN      NOT NULL DEFAULT FALSE      -- TRUE for generated demo users
 );
 
 CREATE TABLE IF NOT EXISTS user_profiles (
@@ -22,7 +23,8 @@ CREATE TABLE IF NOT EXISTS user_profiles (
     weight_kg      NUMERIC(5,1) CHECK (weight_kg BETWEEN 20 AND 400),
     activity_level VARCHAR(20)  CHECK (activity_level IN ('sedentary','light','moderate','active','very_active')),
     goal           VARCHAR(20)  CHECK (goal IN ('lose_weight','gain_muscle','maintain')),
-    sex            VARCHAR(10)  CHECK (sex IN ('male','female'))
+    sex            VARCHAR(10)  CHECK (sex IN ('male','female')),
+    target_weight_kg NUMERIC(5,2) CHECK (target_weight_kg BETWEEN 30 AND 300)
 );
 
 CREATE TABLE IF NOT EXISTS integration_food_items (
@@ -233,3 +235,32 @@ FULL JOIN presentation_daily_exercise x ON x.user_id = n.user_id AND x.day = n.d
 
 -- Upgrade for databases created before these columns existed (safe to run again).
 ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS sex VARCHAR(10) CHECK (sex IN ('male','female'));
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS target_weight_kg NUMERIC(5,2) CHECK (target_weight_kg BETWEEN 30 AND 300);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_synthetic BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Weight and heart rate are plain numbers checked by CHECK constraints (no AI step and no
+-- staging payload), so they are written straight to the integration layer.
+CREATE TABLE IF NOT EXISTS integration_weight_log (
+    user_id   INTEGER      NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    logged_on DATE         NOT NULL,
+    weight_kg NUMERIC(5,2) NOT NULL CHECK (weight_kg > 0),
+    PRIMARY KEY (user_id, logged_on)
+);
+CREATE INDEX IF NOT EXISTS idx_weight_log_user_day ON integration_weight_log (user_id, logged_on);
+
+-- A plain table here; T30 turns it into a TimescaleDB hypertable when the extension exists.
+CREATE TABLE IF NOT EXISTS integration_heart_rate_readings (
+    user_id INTEGER     NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    ts      TIMESTAMPTZ NOT NULL,
+    bpm     SMALLINT    NOT NULL CHECK (bpm BETWEEN 30 AND 230),
+    context TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_heart_rate_user_ts ON integration_heart_rate_readings (user_id, ts DESC);
+
+CREATE OR REPLACE VIEW presentation_weight_progress AS
+SELECT w.user_id,
+       w.logged_on        AS day,
+       w.weight_kg,
+       p.target_weight_kg
+FROM integration_weight_log w
+LEFT JOIN user_profiles p ON p.user_id = w.user_id;
