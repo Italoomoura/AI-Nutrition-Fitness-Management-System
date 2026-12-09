@@ -20,25 +20,13 @@ Rules:
 - A message can contain foods, exercises or both.
 - food_name: short generic English name, singular, lower case (example: "chicken drumstick"). The user may write in any language: translate the food name to English.
 - quantity_g: the amount in grams. Convert kg and oz to grams. For pieces, cups, spoons or vague amounts ("a bowl") use null.
-- Never guess a missing quantity: use null.
-- Never output calories, nutrients, ids or any other key.
-
-NEGATION HANDLING:
-- Only extract foods that the user explicitly says they ate or consumed.
-- Do not extract foods mentioned in negative statements.
-- Examples of negative statements:
-  "I did not eat rice."
-  "I haven't eaten chicken."
-  "I skipped breakfast."
-  These must return [] if no other foods were consumed.
-- Do not interpret a food mention alone as evidence of consumption.
-- If a message contains both negative and positive food statements, extract only the foods that were actually consumed.
-- If the message is not about food that was eaten, return [].
 - exercise_name: short generic English name of the activity, lower case (examples: "running", "swimming", "yoga"). Translate it to English if needed.
 - duration_min: the duration in minutes. Convert hours to minutes ("1 hour" = 60, "1 hour 15 minutes" = 75). For vague durations ("a while", "a long time"), or when only a distance is given ("5 km"), use null.
 - Never guess a missing quantity or duration: use null.
 - Never output calories, nutrients, MET values, ids or any other key.
-- If the message has no food eaten and no exercise done, return {"foods": [], "exercises": []}.
+- Extract only what the user says they actually ate or did. Ignore anything that is negated, skipped, only wanted or planned, or only asked about ("I did not eat rice", "I skipped breakfast", "I wanted chicken but did not eat it", "I did not run today").
+- If a message mixes things that happened and things that did not, extract only the ones that happened.
+- If the message has no food eaten and no exercise done, return {"foods": [], "exercises": []}. Never return a bare list.
 """
 
 MAX_ITEMS = 30          # per list
@@ -120,7 +108,7 @@ def extract_items(text, llm=call_gemini):
 
 
 def extract_foods(text, llm=call_gemini):
-    """Foods only. Kept so the meal flow keeps working until exercises are connected to the app."""
+    """Foods only. Used by the Streamlit app until it handles exercises too (T45); the terminal uses extract_items."""
     return extract_items(text, llm)[0]
 
 
