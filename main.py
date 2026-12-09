@@ -8,12 +8,15 @@ import getpass
 from analytics import dashboard
 from assistant import assistant
 from database import db
+from nutrition import targets
 
 ACTIVITY = ["sedentary", "light", "moderate", "active", "very_active"]
 GOALS = {"1": "lose_weight", "2": "gain_muscle", "3": "maintain"}
+SEXES = {"male": "male", "m": "male", "female": "female", "f": "female"}
 
 HELP = """Commands:
-  /profile    view or update age, height, weight and activity level (weight is needed for exercises)
+  /profile    view or update age, height, weight, target weight, sex and activity level (weight is needed for exercises)
+  /weight 82.5  save today's weight (kg) in your weight history
   /goal       choose lose weight, gain muscle or maintain weight
   /history    list your latest meals and exercises
   /dashboard  rewrite the dashboard image now
@@ -48,6 +51,18 @@ def _number(prompt, low, high, current=None, cast=float):
         say(f"Please type a value between {low} and {high}.")
 
 
+def _ask_sex(current):
+    """male / female, or Enter to keep the current value (or skip when there is none)."""
+    shown = f" [{current}]" if current else ""
+    while True:
+        answer = ask(f"Sex (male or female, Enter to skip){shown}: ").strip().lower()
+        if not answer:
+            return current
+        if answer in SEXES:
+            return SEXES[answer]
+        say("Please type male or female, or press Enter to skip.")
+
+
 def update_profile(conn, user_id):
     profile = db.get_profile(conn, user_id)
     say("Press Enter to keep the value in brackets.")
@@ -56,9 +71,25 @@ def update_profile(conn, user_id):
     weight = _number("Weight (kg)", 20, 400, profile["weight_kg"])
     say("Activity level: " + ", ".join(f"{i}={a}" for i, a in enumerate(ACTIVITY, 1)))
     level = _number("Activity level number", 1, 5, None, int)
-    db.update_profile(conn, user_id, age=age, height_cm=height, weight_kg=weight,
+    sex = _ask_sex(profile.get("sex"))
+    current_target = profile.get("target_weight_kg")
+    target = _number("Target weight (kg)", 30, 300, float(current_target) if current_target is not None else None)
+    db.update_profile(conn, user_id, age=age, height_cm=height, weight_kg=weight, sex=sex, target_weight_kg=target,
                       activity_level=ACTIVITY[level - 1] if level else profile["activity_level"])
     say("Profile saved.")
+    line = targets.format_target(db.get_profile(conn, user_id))
+    if line:
+        say(line)
+
+
+def log_weight(conn, user_id, argument):
+    """/weight 82.5 saves today's weight; typing it again on the same day replaces it."""
+    try:
+        kg = db.log_weight(conn, user_id, argument.replace(",", "."))
+    except ValueError as error:
+        say(f"{error} Example: /weight 82.5")
+        return
+    say(f"Weight saved: {format(kg.normalize(), 'f')} kg.")
 
 
 def set_goal(conn, user_id):
@@ -177,6 +208,8 @@ def session(conn, user_id, username):
             say(HELP)
         elif command == "/profile":
             update_profile(conn, user_id)
+        elif command == "/weight" or command.startswith("/weight "):
+            log_weight(conn, user_id, text[len("/weight"):].strip())
         elif command == "/goal":
             set_goal(conn, user_id)
         elif command == "/history":

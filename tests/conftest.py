@@ -35,7 +35,7 @@ def pg():
 
     conn = psycopg.connect(url, row_factory=dict_row)
     conn.execute(
-        "DROP TABLE IF EXISTS integration_exercises, integration_meals, staging_records, "
+        "DROP TABLE IF EXISTS integration_heart_rate_readings, integration_weight_log, integration_exercises, integration_meals, staging_records, "
         "integration_exercise_items, integration_food_items, user_profiles, users CASCADE"
     )
     conn.commit()
