@@ -190,7 +190,7 @@ def test_flow_ready_quantity_and_ambiguous():
         prompts.append(prompt)
         return next(answers)
 
-    answers = iter(["250", "2"])
+    answers = iter(["2", "250", "1"])
 
     out = assistant.resolve_items(
         items,
@@ -201,8 +201,8 @@ def test_flow_ready_quantity_and_ambiguous():
 
     assert [(i["food_id"], i["quantity_g"]) for i in out] == [
         ("1", 150),
-        ("6", 250.0),
-        ("4", 100)
+        ("54", 250.0),
+        ("61", 100)
     ]
 
     assert any("matches several foods" in m for m in messages)
@@ -326,9 +326,13 @@ def test_command_before_login_does_not_show_user_data(monkeypatch):
 
     main.main()
 
+
     assert not any("meal entries" in message.lower() for message in output)
     assert not any("calories" in message.lower() for message in output)
-    assert any("Please choose 1, 2 or 3." in message for message in output)
+    assert any(
+    "Please log in to access protected commands." in message
+    for message in output
+)
 
 
 def test_dashboard_failure_warns_without_affecting_saved_data(monkeypatch):

@@ -32,7 +32,7 @@ NEGATION HANDLING:
   "I did not eat rice."
   "I haven't eaten chicken."
   "I skipped breakfast."
-  These must return [] if no other foods were consumed.
+  In these cases, the foods list must be empty if no other foods were consumed.
 - Do not interpret a food mention alone as evidence of consumption.
 - If a message contains both negative and positive food statements, extract only the foods that were actually consumed.
 - If the message has no food eaten and no exercise done, return {"foods": [], "exercises": []}.
