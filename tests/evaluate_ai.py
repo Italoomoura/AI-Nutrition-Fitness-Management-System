@@ -4,6 +4,7 @@ import time
 import hashlib
 import sys
 from pathlib import Path
+from unittest import case
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
@@ -24,7 +25,10 @@ PROMPT_VERSION = hashlib.sha256(
 
 
 BASE_DIR = Path(__file__).parent
+
 CASES_FILE = BASE_DIR / "ai_cases.json"
+EDGE_CASES_FILE = BASE_DIR / "ai_edge_cases.json"
+
 RESULTS_FILE = BASE_DIR.parent / "docs" / "ai_evaluation.md"
 
 
@@ -143,13 +147,44 @@ def main():
         help="Seconds to wait between Gemini requests (default: 5)"
     )
 
+    parser.add_argument(
+        "--edge-only",
+        action="store_true",
+        help="Evaluate only the additional edge cases"
+    )
+
     args = parser.parse_args()
 
     if args.delay < 0:
         parser.error("--delay cannot be negative")
 
+        # Load the original test cases
     with CASES_FILE.open(encoding="utf-8") as file:
-        cases = json.load(file)["test_cases"]
+        base_cases = json.load(file)["test_cases"]
+
+
+    # Load additional edge cases
+    with EDGE_CASES_FILE.open(encoding="utf-8") as file:
+        edge_cases = json.load(file)["test_cases"]
+
+
+    # Select evaluation dataset
+    if args.edge_only:
+        cases = edge_cases
+    else:
+        cases = base_cases + edge_cases
+
+
+    # Validate unique test IDs
+    test_ids = [case["test_id"] for case in cases]
+
+    if len(test_ids) != len(set(test_ids)):
+        raise ValueError("Duplicate test IDs detected.")
+
+
+    print(f"Original test cases: {len(base_cases)}")
+    print(f"Additional edge cases: {len(edge_cases)}")
+    print(f"Selected evaluation cases: {len(cases)}")
 
     if args.limit is not None:
         if args.limit < 1:
@@ -191,6 +226,15 @@ def main():
             else:
                 failed_cases.append(case["test_id"])
 
+                print("\n--- FAILURE DETAILS ---")
+                print("Test ID:", case["test_id"])
+                print("Category:", case["category"])
+                print("Input:", case["user_input"])
+                print("Expected:", json.dumps(expected))
+                print("Actual:", json.dumps(actual))
+                print("Raw AI response:", raw_output)
+                print("-----------------------\n")
+
             results.append({
                 "test_id": case["test_id"],
                 "category": case["category"],
@@ -230,7 +274,7 @@ def main():
 
     total = len(cases)
 
-    evaluated_count = total - len(api_errors)
+    evaluated_count = token_requests
 
     accuracy = (
         passed / evaluated_count * 100
