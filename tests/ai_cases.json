@@ -1114,7 +1114,7 @@
         {
             "test_id": "T07-102",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of chicken.",
+            "user_input": "I ate a plate of chicken.",
             "expected_output": [
                 {
                     "food_name": "chicken",
@@ -1125,7 +1125,7 @@
         {
             "test_id": "T07-103",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of beef.",
+            "user_input": "I ate a handful of beef.",
             "expected_output": [
                 {
                     "food_name": "beef",
@@ -1136,7 +1136,7 @@
         {
             "test_id": "T07-104",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of fish.",
+            "user_input": "I ate a cup of fish.",
             "expected_output": [
                 {
                     "food_name": "fish",
@@ -1147,7 +1147,7 @@
         {
             "test_id": "T07-105",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of banana.",
+            "user_input": "I ate a spoonful of banana.",
             "expected_output": [
                 {
                     "food_name": "banana",
@@ -1158,7 +1158,7 @@
         {
             "test_id": "T07-106",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of apple.",
+            "user_input": "I ate a small portion of apple.",
             "expected_output": [
                 {
                     "food_name": "apple",
@@ -1169,7 +1169,7 @@
         {
             "test_id": "T07-107",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of orange.",
+            "user_input": "I ate a large serving of orange.",
             "expected_output": [
                 {
                     "food_name": "orange",
@@ -1180,7 +1180,7 @@
         {
             "test_id": "T07-108",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of potato.",
+            "user_input": "I ate a little potato.",
             "expected_output": [
                 {
                     "food_name": "potato",
@@ -1191,7 +1191,7 @@
         {
             "test_id": "T07-109",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of carrot.",
+            "user_input": "I ate one serving of carrot.",
             "expected_output": [
                 {
                     "food_name": "carrot",
@@ -1202,7 +1202,7 @@
         {
             "test_id": "T07-110",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of broccoli.",
+            "user_input": "I ate a few pieces of broccoli.",
             "expected_output": [
                 {
                     "food_name": "broccoli",
@@ -1213,7 +1213,7 @@
         {
             "test_id": "T07-111",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of spinach.",
+            "user_input": "I ate a side of spinach.",
             "expected_output": [
                 {
                     "food_name": "spinach",
@@ -1224,7 +1224,7 @@
         {
             "test_id": "T07-112",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of eggs.",
+            "user_input": "I ate a helping of eggs.",
             "expected_output": [
                 {
                     "food_name": "egg",
@@ -1235,7 +1235,7 @@
         {
             "test_id": "T07-113",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of bread.",
+            "user_input": "I ate a small bowl of bread.",
             "expected_output": [
                 {
                     "food_name": "bread",
@@ -1246,7 +1246,7 @@
         {
             "test_id": "T07-114",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of milk.",
+            "user_input": "I ate a large bowl of milk.",
             "expected_output": [
                 {
                     "food_name": "milk",
@@ -1257,7 +1257,7 @@
         {
             "test_id": "T07-115",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of yogurt.",
+            "user_input": "I ate a small plate of yogurt.",
             "expected_output": [
                 {
                     "food_name": "yogurt",
@@ -1268,7 +1268,7 @@
         {
             "test_id": "T07-116",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of beans.",
+            "user_input": "I ate a big portion of beans.",
             "expected_output": [
                 {
                     "food_name": "bean",
@@ -1279,7 +1279,7 @@
         {
             "test_id": "T07-117",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of lentils.",
+            "user_input": "I ate a bit of lentils.",
             "expected_output": [
                 {
                     "food_name": "lentil",
@@ -1290,7 +1290,7 @@
         {
             "test_id": "T07-118",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of tomatoes.",
+            "user_input": "I ate a serving of tomatoes.",
             "expected_output": [
                 {
                     "food_name": "tomato",
@@ -1301,7 +1301,7 @@
         {
             "test_id": "T07-119",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of cucumber.",
+            "user_input": "I ate a small amount of cucumber.",
             "expected_output": [
                 {
                     "food_name": "cucumber",
@@ -1312,7 +1312,7 @@
         {
             "test_id": "T07-120",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a bowl of avocado.",
+            "user_input": "I ate a large amount of avocado.",
             "expected_output": [
                 {
                     "food_name": "avocado",
@@ -1323,18 +1323,7 @@
         {
             "test_id": "T07-121",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of rice.",
-            "expected_output": [
-                {
-                    "food_name": "rice",
-                    "quantity_g": null
-                }
-            ]
-        },
-        {
-            "test_id": "T07-122",
-            "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of chicken.",
+            "user_input": "I ate a bowl of chicken.",
             "expected_output": [
                 {
                     "food_name": "chicken",
@@ -1343,7 +1332,7 @@
             ]
         },
         {
-            "test_id": "T07-123",
+            "test_id": "T07-122",
             "category": "VAGUE_QUANTITY",
             "user_input": "I ate a plate of beef.",
             "expected_output": [
@@ -1354,9 +1343,9 @@
             ]
         },
         {
-            "test_id": "T07-124",
+            "test_id": "T07-123",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of fish.",
+            "user_input": "I ate a handful of fish.",
             "expected_output": [
                 {
                     "food_name": "fish",
@@ -1365,9 +1354,9 @@
             ]
         },
         {
-            "test_id": "T07-125",
+            "test_id": "T07-124",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of banana.",
+            "user_input": "I ate a cup of banana.",
             "expected_output": [
                 {
                     "food_name": "banana",
@@ -1376,9 +1365,9 @@
             ]
         },
         {
-            "test_id": "T07-126",
+            "test_id": "T07-125",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of apple.",
+            "user_input": "I ate a spoonful of apple.",
             "expected_output": [
                 {
                     "food_name": "apple",
@@ -1387,9 +1376,9 @@
             ]
         },
         {
-            "test_id": "T07-127",
+            "test_id": "T07-126",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of orange.",
+            "user_input": "I ate a small portion of orange.",
             "expected_output": [
                 {
                     "food_name": "orange",
@@ -1398,9 +1387,9 @@
             ]
         },
         {
-            "test_id": "T07-128",
+            "test_id": "T07-127",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of potato.",
+            "user_input": "I ate a large serving of potato.",
             "expected_output": [
                 {
                     "food_name": "potato",
@@ -1409,9 +1398,9 @@
             ]
         },
         {
-            "test_id": "T07-129",
+            "test_id": "T07-128",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of carrot.",
+            "user_input": "I ate a little carrot.",
             "expected_output": [
                 {
                     "food_name": "carrot",
@@ -1420,9 +1409,9 @@
             ]
         },
         {
-            "test_id": "T07-130",
+            "test_id": "T07-129",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of broccoli.",
+            "user_input": "I ate one serving of broccoli.",
             "expected_output": [
                 {
                     "food_name": "broccoli",
@@ -1431,9 +1420,9 @@
             ]
         },
         {
-            "test_id": "T07-131",
+            "test_id": "T07-130",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of spinach.",
+            "user_input": "I ate a few pieces of spinach.",
             "expected_output": [
                 {
                     "food_name": "spinach",
@@ -1442,9 +1431,9 @@
             ]
         },
         {
-            "test_id": "T07-132",
+            "test_id": "T07-131",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of eggs.",
+            "user_input": "I ate a side of eggs.",
             "expected_output": [
                 {
                     "food_name": "egg",
@@ -1453,9 +1442,9 @@
             ]
         },
         {
-            "test_id": "T07-133",
+            "test_id": "T07-132",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of bread.",
+            "user_input": "I ate a helping of bread.",
             "expected_output": [
                 {
                     "food_name": "bread",
@@ -1464,9 +1453,9 @@
             ]
         },
         {
-            "test_id": "T07-134",
+            "test_id": "T07-133",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of milk.",
+            "user_input": "I ate a small bowl of milk.",
             "expected_output": [
                 {
                     "food_name": "milk",
@@ -1475,9 +1464,9 @@
             ]
         },
         {
-            "test_id": "T07-135",
+            "test_id": "T07-134",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of yogurt.",
+            "user_input": "I ate a large bowl of yogurt.",
             "expected_output": [
                 {
                     "food_name": "yogurt",
@@ -1486,9 +1475,9 @@
             ]
         },
         {
-            "test_id": "T07-136",
+            "test_id": "T07-135",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of beans.",
+            "user_input": "I ate a small plate of beans.",
             "expected_output": [
                 {
                     "food_name": "bean",
@@ -1497,9 +1486,9 @@
             ]
         },
         {
-            "test_id": "T07-137",
+            "test_id": "T07-136",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of lentils.",
+            "user_input": "I ate a big portion of lentils.",
             "expected_output": [
                 {
                     "food_name": "lentil",
@@ -1508,9 +1497,9 @@
             ]
         },
         {
-            "test_id": "T07-138",
+            "test_id": "T07-137",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of tomatoes.",
+            "user_input": "I ate a bit of tomatoes.",
             "expected_output": [
                 {
                     "food_name": "tomato",
@@ -1519,9 +1508,9 @@
             ]
         },
         {
-            "test_id": "T07-139",
+            "test_id": "T07-138",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of cucumber.",
+            "user_input": "I ate a serving of cucumber.",
             "expected_output": [
                 {
                     "food_name": "cucumber",
@@ -1530,12 +1519,23 @@
             ]
         },
         {
-            "test_id": "T07-140",
+            "test_id": "T07-139",
             "category": "VAGUE_QUANTITY",
-            "user_input": "I ate a plate of avocado.",
+            "user_input": "I ate a small amount of avocado.",
             "expected_output": [
                 {
                     "food_name": "avocado",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-140",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a large amount of rice.",
+            "expected_output": [
+                {
+                    "food_name": "rice",
                     "quantity_g": null
                 }
             ]

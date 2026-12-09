@@ -102,9 +102,10 @@ vague_amounts = [
 ]
 
 for i in range(40):
-    input_food, expected_food = foods[i % len(foods)]
+    # every vague phrase is used twice, with a different food each time
+    input_food, expected_food = foods[(i + i // len(vague_amounts)) % len(foods)]
 
-    amount = vague_amounts[i // len(foods)]
+    amount = vague_amounts[i % len(vague_amounts)]
 
     cases.append({
         "test_id": f"T07-{i+101:03}",

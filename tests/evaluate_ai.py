@@ -1,92 +1,106 @@
+"""Evaluate the AI extraction (assistant.SYSTEM_PROMPT + Gemini) against the synthetic test set.
+
+    python tests/evaluate_ai.py                 full set (ai_cases.json + ai_edge_cases.json) -> docs/ai_evaluation.md
+    python tests/evaluate_ai.py --edge-only     only the edge cases -> docs/ai_evaluation_edge_cases.md
+    python tests/evaluate_ai.py --limit 10      first 10 cases, nothing is written
+    python tests/evaluate_ai.py --delay 2       seconds between requests (default 5)
+
+A case has "user_input", "expected_output" (the foods) and, optionally, "expected_exercises"
+(default: none). Names are compared in singular lower case; quantities and durations within 1 %.
+"""
 import argparse
-import json
-import time
 import hashlib
+import json
+import math
 import sys
+import time
 from pathlib import Path
-from unittest import case
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
-
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from google import genai
-from google.genai import types
-
 import config
-from assistant.assistant import SYSTEM_PROMPT, parse_items
+from assistant.assistant import SYSTEM_PROMPT, AssistantError, parse_items
 from nutrition.etl import normalize, singularize
 
-
-PROMPT_VERSION = hashlib.sha256(
-    SYSTEM_PROMPT.encode("utf-8")
-).hexdigest()[:12]
-
+PROMPT_VERSION = hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest()[:12]
 
 BASE_DIR = Path(__file__).parent
-
 CASES_FILE = BASE_DIR / "ai_cases.json"
 EDGE_CASES_FILE = BASE_DIR / "ai_edge_cases.json"
+FULL_REPORT = BASE_DIR.parent / "docs" / "ai_evaluation.md"
+EDGE_REPORT = BASE_DIR.parent / "docs" / "ai_evaluation_edge_cases.md"
 
-RESULTS_FILE = BASE_DIR.parent / "docs" / "ai_evaluation.md"
+TOLERANCE = 0.01          # 1 % on grams and minutes (8 oz = 226.796 g, 227 is fine)
+MAX_ITEMS = 30
 
 
-def food_key(item):
-    """Create a consistent comparison key for a food item."""
-    name = " ".join(
-        singularize(word)
-        for word in normalize(item["food_name"]).split()
+def _name(text):
+    return " ".join(singularize(word) for word in normalize(text).split())
+
+
+def _same_number(expected, actual):
+    if expected is None or actual is None:
+        return expected is None and actual is None
+    return math.isclose(expected, actual, rel_tol=TOLERANCE, abs_tol=0.01)
+
+
+def _same_items(expected, actual, name_key, amount_key):
+    """Same items regardless of order, case and plurals; amounts within the tolerance."""
+    def order(item):
+        amount = item[amount_key]
+        return _name(item[name_key]), -1 if amount is None else amount
+
+    expected, actual = sorted(expected, key=order), sorted(actual, key=order)
+    return len(expected) == len(actual) and all(
+        _name(e[name_key]) == _name(a[name_key]) and _same_number(e[amount_key], a[amount_key])
+        for e, a in zip(expected, actual)
     )
 
-    return name, item["quantity_g"]
+
+def case_matches(case, foods, exercises):
+    """Foods and exercises must both match (no exercises expected unless the case says so)."""
+    return (
+        _same_items(case["expected_output"], foods, "food_name", "quantity_g")
+        and _same_items(case.get("expected_exercises", []), exercises, "exercise_name", "duration_min")
+    )
 
 
-def exact_match(expected, actual):
-    """Compare food outputs regardless of order, case or common plurals."""
-    expected_items = sorted(food_key(item) for item in expected)
-    actual_items = sorted(food_key(item) for item in actual)
-
-    return expected_items == actual_items
+def _list_is_valid(entries, name_key, amount_key):
+    if not isinstance(entries, list) or len(entries) > MAX_ITEMS:
+        return False
+    for item in entries:
+        if not isinstance(item, dict) or set(item) != {name_key, amount_key}:
+            return False
+        if not isinstance(item[name_key], str) or not item[name_key].strip():
+            return False
+        amount = item[amount_key]
+        if isinstance(amount, bool) or not (amount is None or isinstance(amount, (int, float))):
+            return False
+    return True
 
 
 def schema_is_valid(raw_output):
-    """Check the required JSON structure and data types."""
+    """The raw model answer must be exactly {"foods": [...], "exercises": [...]} with the agreed keys and types."""
     try:
         data = json.loads(raw_output)
-
-        if not isinstance(data, list) or len(data) > 30:
-            return False
-
-        for item in data:
-            if not isinstance(item, dict):
-                return False
-
-            if set(item.keys()) != {"food_name", "quantity_g"}:
-                return False
-
-            if not isinstance(item["food_name"], str) or not item["food_name"].strip():
-                return False
-
-            quantity = item["quantity_g"]
-
-            if isinstance(quantity, bool):
-                return False
-
-            if quantity is not None and not isinstance(quantity, (int, float)):
-                return False
-
-        return True
-
     except (json.JSONDecodeError, TypeError):
         return False
+    return (
+        isinstance(data, dict)
+        and set(data) == {"foods", "exercises"}
+        and _list_is_valid(data["foods"], "food_name", "quantity_g")
+        and _list_is_valid(data["exercises"], "exercise_name", "duration_min")
+    )
 
 
 def evaluate_with_gemini(user_input):
-    """Call Gemini with retries for temporary server errors."""
+    """Call Gemini with retries for temporary server errors. Returns (raw_output, input_tokens, output_tokens)."""
+    from google import genai
+    from google.genai import types
 
     client = genai.Client(api_key=config.GEMINI_API_KEY)
-
     for attempt in range(3):
         try:
             response = client.models.generate_content(
@@ -98,331 +112,183 @@ def evaluate_with_gemini(user_input):
                     temperature=0,
                 ),
             )
-
             raw_output = response.text
-
             if not raw_output or not raw_output.strip():
                 raise ValueError("Empty AI response")
-
             usage = response.usage_metadata
-
-            input_tokens = usage.prompt_token_count if usage else 0
-            output_tokens = usage.candidates_token_count if usage else 0
-
-            return raw_output, input_tokens, output_tokens
-
-        except Exception as error:
-            error_message = str(error)
-
-            # Do not retry quota or rate-limit errors.
-            if "429" in error_message or "RESOURCE_EXHAUSTED" in error_message:
-                print(f"Gemini quota or rate-limit error: {error_message}")
-                raise
-
-            # Retry temporary server errors.
-            if "503" in error_message or "UNAVAILABLE" in error_message:
-                if attempt < 2:
-                    wait_time = 2 ** (attempt + 1)
-
-                    print(f"Gemini temporarily unavailable: {error_message}")
-                    print(f"Retrying in {wait_time} seconds...")
-
-                    time.sleep(wait_time)
-                    continue
-
-            raise
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--limit",
-        type=int,
-        default=None,
-        help="Number of test cases to evaluate"
-    )
-
-    parser.add_argument(
-        "--delay",
-        type=float,
-        default=5.0,
-        help="Seconds to wait between Gemini requests (default: 5)"
-    )
-
-    parser.add_argument(
-        "--edge-only",
-        action="store_true",
-        help="Evaluate only the additional edge cases"
-    )
-
-    args = parser.parse_args()
-
-    if args.delay < 0:
-        parser.error("--delay cannot be negative")
-
-        # Load the original test cases
-    with CASES_FILE.open(encoding="utf-8") as file:
-        base_cases = json.load(file)["test_cases"]
-
-
-    # Load additional edge cases
-    with EDGE_CASES_FILE.open(encoding="utf-8") as file:
-        edge_cases = json.load(file)["test_cases"]
-
-
-    # Select evaluation dataset
-    if args.edge_only:
-        cases = edge_cases
-    else:
-        cases = base_cases + edge_cases
-
-
-    # Validate unique test IDs
-    test_ids = [case["test_id"] for case in cases]
-
-    if len(test_ids) != len(set(test_ids)):
-        raise ValueError("Duplicate test IDs detected.")
-
-
-    print(f"Original test cases: {len(base_cases)}")
-    print(f"Additional edge cases: {len(edge_cases)}")
-    print(f"Selected evaluation cases: {len(cases)}")
-
-    if args.limit is not None:
-        if args.limit < 1:
-            parser.error("--limit must be at least 1")
-        cases = cases[:args.limit]
-
-    results = []
-    
-    passed = 0
-    schema_valid_count = 0
-    failed_cases = []
-    api_errors = []
-    total_input_tokens = 0
-    total_output_tokens = 0
-    token_requests = 0
-
-    for case in cases:
-        try:
-            raw_output, input_tokens, output_tokens = evaluate_with_gemini(
-                case["user_input"]
+            return (
+                raw_output,
+                usage.prompt_token_count if usage else 0,
+                usage.candidates_token_count if usage else 0,
             )
-
-            total_input_tokens += input_tokens
-            total_output_tokens += output_tokens
-            token_requests += 1
-
-            schema_valid = schema_is_valid(raw_output)
-
-            if schema_valid:
-                schema_valid_count += 1
-
-            actual = parse_items(raw_output)
-            expected = case["expected_output"]
-
-            success = exact_match(expected, actual)
-
-            if success:
-                passed += 1
-            else:
-                failed_cases.append(case["test_id"])
-
-                print("\n--- FAILURE DETAILS ---")
-                print("Test ID:", case["test_id"])
-                print("Category:", case["category"])
-                print("Input:", case["user_input"])
-                print("Expected:", json.dumps(expected))
-                print("Actual:", json.dumps(actual))
-                print("Raw AI response:", raw_output)
-                print("-----------------------\n")
-
-            results.append({
-                "test_id": case["test_id"],
-                "category": case["category"],
-                "passed": success,
-                "expected": expected,
-                "actual": actual,
-                "raw_output": raw_output
-            })
-
-            print(f'{case["test_id"]}: {"PASS" if success else "FAIL"}')
-
         except Exception as error:
-            error_message = str(error)
-
-            if any(code in error_message for code in (
-                "429",
-                "RESOURCE_EXHAUSTED",
-                "503",
-                "UNAVAILABLE"
-            )):
-                api_errors.append({
-                    "test_id": case["test_id"],
-                    "error": error_message
-                })
-            else:
-                failed_cases.append(case["test_id"])
-
-            results.append({
-                "test_id": case["test_id"],
-                "category": case["category"],
-                "passed": False,
-                "error": error_message
-            })
-
-        if args.delay:
-            time.sleep(args.delay)
-
-    total = len(cases)
-
-    evaluated_count = token_requests
-
-    accuracy = (
-        passed / evaluated_count * 100
-        if evaluated_count else 0
-    )
+            message = str(error)
+            if "429" in message or "RESOURCE_EXHAUSTED" in message:      # quota: do not retry
+                print(f"Gemini quota or rate-limit error: {message}")
+                raise
+            if ("503" in message or "UNAVAILABLE" in message) and attempt < 2:
+                wait = 2 ** (attempt + 1)
+                print(f"Gemini temporarily unavailable: {message}\nRetrying in {wait} seconds...")
+                time.sleep(wait)
+                continue
+            raise
 
 
-    category_stats = {}
-
-    api_error_ids = {
-        error["test_id"] for error in api_errors
-    }
-
-    for result in results:
-        if result["test_id"] in api_error_ids:
-            continue
-
-        category = result["category"]
-
-        if category not in category_stats:
-            category_stats[category] = {
-                "passed": 0,
-                "total": 0
-            }
-
-        category_stats[category]["total"] += 1
-
-        if result["passed"]:
-            category_stats[category]["passed"] += 1
+def is_api_error(message):
+    return any(code in message for code in ("429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE"))
 
 
-    schema_valid_rate = (
-        schema_valid_count / token_requests * 100
-        if token_requests else 0
-    )
+def load_cases(path):
+    with path.open(encoding="utf-8") as file:
+        return json.load(file)["test_cases"]
 
-    average_input_tokens = (
-        total_input_tokens / token_requests
-        if token_requests else 0
-    )
 
-    average_output_tokens = (
-        total_output_tokens / token_requests
-        if token_requests else 0
-    )
-
-    report = [
+def build_report(*, cases_total, passed, failures, api_errors, evaluated, schema_valid, category_stats,
+                 input_tokens, output_tokens, scope):
+    accuracy = passed / evaluated * 100 if evaluated else 0
+    schema_rate = schema_valid / evaluated * 100 if evaluated else 0
+    lines = [
         "# AI Output Evaluation",
         "",
-        "## Running the Evaluation",
+        f"Scope: {scope}",
         "",
-        "Run the full evaluation:",
+        "## How to run",
+        "",
         "```bash",
-        "python tests/evaluate_ai.py",
+        "python tests/evaluate_ai.py                # full set, writes docs/ai_evaluation.md",
+        "python tests/evaluate_ai.py --edge-only    # edge cases only, writes docs/ai_evaluation_edge_cases.md",
+        "python tests/evaluate_ai.py --limit 10     # first 10 cases, nothing is written",
+        "python tests/evaluate_ai.py --delay 2      # seconds between requests (default 5)",
         "```",
         "",
-        "Run a limited number of test cases:",
-        "```bash",
-        "python tests/evaluate_ai.py --limit 10",
-        "```",
+        "Names are compared in singular lower case and quantities within 1 %. "
+        "A food-only case passes only if the model also returns no exercises.",
         "",
-        "The `--limit` option evaluates only the first N test cases. "
-        "This is useful for quick testing without running the entire dataset.",
-        "",
-        "Control the delay between Gemini requests:",
-        "```bash",
-        "python tests/evaluate_ai.py --limit 10 --delay 1",
-        "```",
-        "",
-        "The `--delay` option specifies the waiting time in seconds "
-        "between requests. Its default value is 5 seconds.",
+        "## Result",
         "",
         f"- Model: Gemini ({config.GEMINI_MODEL})",
         f"- Date: {time.strftime('%Y-%m-%d %H:%M:%S')}",
-        f"- Total test cases: {total}",
-        f"- Passed: {passed}",
-        f"- AI output failures: {len(failed_cases)}",
-        f"- API errors: {len(api_errors)}",
-        f"- Successfully evaluated responses: {evaluated_count}",
-        f"- Exact-match accuracy: {accuracy:.2f}%",
-        f"- Schema-valid responses: {schema_valid_count}",
-        f"- Schema-valid rate: {schema_valid_rate:.2f}%",
         f"- Prompt version: {PROMPT_VERSION}",
-        f"- Average input tokens per request: {average_input_tokens:.2f}",
-        f"- Average output tokens per request: {average_output_tokens:.2f}",
-        f"- Total input tokens: {total_input_tokens}",
-        f"- Total output tokens: {total_output_tokens}",
-        "",
-        "## AI Output Failures",
-        ""
+        f"- Test cases: {cases_total}",
+        f"- Passed: {passed}",
+        f"- AI output failures: {len(failures)}",
+        f"- API errors (not evaluated): {len(api_errors)}",
+        f"- Evaluated responses: {evaluated}",
+        f"- Exact-match accuracy: {accuracy:.2f}%",
+        f"- Schema-valid responses: {schema_valid} ({schema_rate:.2f}%)",
+        f"- Average input tokens per request: {input_tokens / evaluated if evaluated else 0:.2f}",
+        f"- Average output tokens per request: {output_tokens / evaluated if evaluated else 0:.2f}",
+        f"- Total input tokens: {input_tokens}",
+        f"- Total output tokens: {output_tokens}",
     ]
-
-    report.extend([
-        "## Accuracy by Category",
-        ""
-    ])
-
+    if api_errors:
+        lines += ["", f"**INCOMPLETE RUN: {len(api_errors)} case(s) were not evaluated because of API errors. Run it again.**"]
+    lines += ["", "## Accuracy by category", ""]
     for category, stats in sorted(category_stats.items()):
-        category_accuracy = (
-            stats["passed"] / stats["total"] * 100
-            if stats["total"] else 0
-        )
-
-        report.append(
-            f"- **{category}**: {stats['passed']}/{stats['total']} "
-            f"({category_accuracy:.2f}%)"
-        )
-
-    report.append("")
-
-    for result in results:
-        if result["test_id"] in failed_cases:
-            report.extend([
-                f"### {result['test_id']}",
-                f"- Category: {result['category']}",
-                f"- Expected output: `{json.dumps(result.get('expected'))}`",
-                f"- Actual output: `{json.dumps(result.get('actual'))}`",
-                f"- Raw AI response: `{json.dumps(result.get('raw_output', 'Not available'))}`",
-                f"- Error: {result.get('error', 'Output did not match expected result')}",
-                ""
-            ])
-
-    report.extend([
-        "",
-        "## API Errors",
-        ""
-    ])
-
+        lines.append(f"- **{category}**: {stats['passed']}/{stats['total']} ({stats['passed'] / stats['total'] * 100:.2f}%)")
+    lines += ["", "## AI output failures", ""]
+    if not failures:
+        lines.append("None.")
+    for result in failures:
+        lines += [
+            f"### {result['test_id']}",
+            f"- Category: {result['category']}",
+            f"- Input: `{result.get('user_input', '')}`",
+            f"- Expected foods: `{json.dumps(result.get('expected'))}`",
+            f"- Expected exercises: `{json.dumps(result.get('expected_exercises', []))}`",
+            f"- Actual: `{json.dumps(result.get('actual'))}`",
+            f"- Raw AI response: `{json.dumps(result.get('raw_output', 'Not available'))}`",
+            f"- Error: {result.get('error', 'Output did not match the expected result')}",
+            "",
+        ]
+    lines += ["", "## API errors", ""]
+    if not api_errors:
+        lines.append("None.")
     for error in api_errors:
-        report.append(
-            f"- **{error['test_id']}** | {error['error']}"
-        )
+        lines.append(f"- **{error['test_id']}** | {error['error']}")
+    return "\n".join(lines) + "\n"
 
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--limit", type=int, default=None, help="evaluate only the first N cases (nothing is written)")
+    parser.add_argument("--delay", type=float, default=5.0, help="seconds between Gemini requests (default 5)")
+    parser.add_argument("--edge-only", action="store_true", help="evaluate only the edge cases")
+    args = parser.parse_args(argv)
+    if args.delay < 0:
+        parser.error("--delay cannot be negative")
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit must be at least 1")
+
+    base_cases, edge_cases = load_cases(CASES_FILE), load_cases(EDGE_CASES_FILE)
+    cases = edge_cases if args.edge_only else base_cases + edge_cases
+    ids = [case["test_id"] for case in cases]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Duplicate test IDs detected.")
+    print(f"Original test cases: {len(base_cases)}\nAdditional edge cases: {len(edge_cases)}\nSelected evaluation cases: {len(cases)}")
+    if args.limit is not None:
+        cases = cases[:args.limit]
+
+    passed = schema_valid = input_tokens = output_tokens = evaluated = 0
+    failures, api_errors, category_stats = [], [], {}
+
+    def count(category, ok):
+        stats = category_stats.setdefault(category, {"passed": 0, "total": 0})
+        stats["total"] += 1
+        stats["passed"] += ok
+
+    for case in cases:
+        base = {"test_id": case["test_id"], "category": case["category"], "user_input": case["user_input"],
+                "expected": case["expected_output"], "expected_exercises": case.get("expected_exercises", [])}
+        try:
+            raw_output, tokens_in, tokens_out = evaluate_with_gemini(case["user_input"])
+            input_tokens += tokens_in
+            output_tokens += tokens_out
+            evaluated += 1
+            schema_valid += schema_is_valid(raw_output)
+            try:
+                foods, exercises = parse_items(raw_output)
+            except AssistantError as error:                      # unusable answer: counts as an AI failure
+                failures.append({**base, "raw_output": raw_output, "error": str(error)})
+                count(case["category"], False)
+                print(f'{case["test_id"]}: FAIL (unusable answer)')
+            else:
+                ok = case_matches(case, foods, exercises)
+                passed += ok
+                count(case["category"], ok)
+                if not ok:
+                    failures.append({**base, "actual": {"foods": foods, "exercises": exercises}, "raw_output": raw_output})
+                print(f'{case["test_id"]}: {"PASS" if ok else "FAIL"}')
+        except Exception as error:
+            message = str(error)
+            if is_api_error(message):
+                api_errors.append({"test_id": case["test_id"], "error": message})
+                print(f'{case["test_id"]}: API ERROR')
+            else:
+                failures.append({**base, "error": message})
+                count(case["category"], False)
+                print(f'{case["test_id"]}: FAIL ({message})')
+        if args.delay:
+            time.sleep(args.delay)
+
+    report = build_report(
+        cases_total=len(cases), passed=passed, failures=failures, api_errors=api_errors, evaluated=evaluated,
+        schema_valid=schema_valid, category_stats=category_stats, input_tokens=input_tokens,
+        output_tokens=output_tokens, scope="edge cases only" if args.edge_only else "synthetic set + edge cases",
+    )
     if args.limit is None:
-        RESULTS_FILE.parent.mkdir(parents=True, exist_ok=True)
-        RESULTS_FILE.write_text("\n".join(report), encoding="utf-8")
-        print(f"Report saved to: {RESULTS_FILE}")
+        target = EDGE_REPORT if args.edge_only else FULL_REPORT
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(report, encoding="utf-8")
+        print(f"Report saved to: {target}")
     else:
-        print("\nLimited evaluation completed. Full report was not overwritten.")
+        print("\nLimited evaluation: no report was written.")
 
-    print("\nEVALUATION SUMMARY")
-    print(f"Total cases: {total}")
-    print(f"Passed: {passed}")
-    print(f"AI output failures: {len(failed_cases)}")
-    print(f"API errors: {len(api_errors)}")
-    print(f"Successfully evaluated: {evaluated_count}")
-    print(f"Accuracy: {accuracy:.2f}%")
+    print(f"\nEVALUATION SUMMARY\nTotal cases: {len(cases)}\nPassed: {passed}\nAI output failures: {len(failures)}"
+          f"\nAPI errors: {len(api_errors)}\nEvaluated: {evaluated}"
+          f"\nAccuracy: {passed / evaluated * 100 if evaluated else 0:.2f}%")
+    return 0 if not failures and not api_errors else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
