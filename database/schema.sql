@@ -230,3 +230,6 @@ SELECT COALESCE(n.user_id, x.user_id) AS user_id,
        COALESCE(n.calories_kcal, 0) - COALESCE(x.calories_burned_kcal, 0) AS net_calories
 FROM presentation_daily_nutrition n
 FULL JOIN presentation_daily_exercise x ON x.user_id = n.user_id AND x.day = n.day;
+
+-- Upgrade for databases created before these columns existed (safe to run again).
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS sex VARCHAR(10) CHECK (sex IN ('male','female'));
