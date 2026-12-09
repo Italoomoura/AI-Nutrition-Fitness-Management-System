@@ -1,0 +1,2174 @@
+{
+    "test_cases": [
+        {
+            "test_id": "T07-001",
+            "category": "VALID",
+            "user_input": "I ate 80g of rice.",
+            "expected_output": [
+                {
+                    "food_name": "rice",
+                    "quantity_g": 80
+                }
+            ]
+        },
+        {
+            "test_id": "T07-002",
+            "category": "VALID",
+            "user_input": "I ate 90g of chicken.",
+            "expected_output": [
+                {
+                    "food_name": "chicken",
+                    "quantity_g": 90
+                }
+            ]
+        },
+        {
+            "test_id": "T07-003",
+            "category": "VALID",
+            "user_input": "I ate 100g of beef.",
+            "expected_output": [
+                {
+                    "food_name": "beef",
+                    "quantity_g": 100
+                }
+            ]
+        },
+        {
+            "test_id": "T07-004",
+            "category": "VALID",
+            "user_input": "I ate 110g of fish.",
+            "expected_output": [
+                {
+                    "food_name": "fish",
+                    "quantity_g": 110
+                }
+            ]
+        },
+        {
+            "test_id": "T07-005",
+            "category": "VALID",
+            "user_input": "I ate 120g of banana.",
+            "expected_output": [
+                {
+                    "food_name": "banana",
+                    "quantity_g": 120
+                }
+            ]
+        },
+        {
+            "test_id": "T07-006",
+            "category": "VALID",
+            "user_input": "I ate 130g of apple.",
+            "expected_output": [
+                {
+                    "food_name": "apple",
+                    "quantity_g": 130
+                }
+            ]
+        },
+        {
+            "test_id": "T07-007",
+            "category": "VALID",
+            "user_input": "I ate 140g of orange.",
+            "expected_output": [
+                {
+                    "food_name": "orange",
+                    "quantity_g": 140
+                }
+            ]
+        },
+        {
+            "test_id": "T07-008",
+            "category": "VALID",
+            "user_input": "I ate 150g of potato.",
+            "expected_output": [
+                {
+                    "food_name": "potato",
+                    "quantity_g": 150
+                }
+            ]
+        },
+        {
+            "test_id": "T07-009",
+            "category": "VALID",
+            "user_input": "I ate 160g of carrot.",
+            "expected_output": [
+                {
+                    "food_name": "carrot",
+                    "quantity_g": 160
+                }
+            ]
+        },
+        {
+            "test_id": "T07-010",
+            "category": "VALID",
+            "user_input": "I ate 170g of broccoli.",
+            "expected_output": [
+                {
+                    "food_name": "broccoli",
+                    "quantity_g": 170
+                }
+            ]
+        },
+        {
+            "test_id": "T07-011",
+            "category": "VALID",
+            "user_input": "I ate 180g of spinach.",
+            "expected_output": [
+                {
+                    "food_name": "spinach",
+                    "quantity_g": 180
+                }
+            ]
+        },
+        {
+            "test_id": "T07-012",
+            "category": "VALID",
+            "user_input": "I ate 190g of eggs.",
+            "expected_output": [
+                {
+                    "food_name": "egg",
+                    "quantity_g": 190
+                }
+            ]
+        },
+        {
+            "test_id": "T07-013",
+            "category": "VALID",
+            "user_input": "I ate 200g of bread.",
+            "expected_output": [
+                {
+                    "food_name": "bread",
+                    "quantity_g": 200
+                }
+            ]
+        },
+        {
+            "test_id": "T07-014",
+            "category": "VALID",
+            "user_input": "I ate 210g of milk.",
+            "expected_output": [
+                {
+                    "food_name": "milk",
+                    "quantity_g": 210
+                }
+            ]
+        },
+        {
+            "test_id": "T07-015",
+            "category": "VALID",
+            "user_input": "I ate 220g of yogurt.",
+            "expected_output": [
+                {
+                    "food_name": "yogurt",
+                    "quantity_g": 220
+                }
+            ]
+        },
+        {
+            "test_id": "T07-016",
+            "category": "VALID",
+            "user_input": "I ate 230g of beans.",
+            "expected_output": [
+                {
+                    "food_name": "bean",
+                    "quantity_g": 230
+                }
+            ]
+        },
+        {
+            "test_id": "T07-017",
+            "category": "VALID",
+            "user_input": "I ate 240g of lentils.",
+            "expected_output": [
+                {
+                    "food_name": "lentil",
+                    "quantity_g": 240
+                }
+            ]
+        },
+        {
+            "test_id": "T07-018",
+            "category": "VALID",
+            "user_input": "I ate 250g of tomatoes.",
+            "expected_output": [
+                {
+                    "food_name": "tomato",
+                    "quantity_g": 250
+                }
+            ]
+        },
+        {
+            "test_id": "T07-019",
+            "category": "VALID",
+            "user_input": "I ate 260g of cucumber.",
+            "expected_output": [
+                {
+                    "food_name": "cucumber",
+                    "quantity_g": 260
+                }
+            ]
+        },
+        {
+            "test_id": "T07-020",
+            "category": "VALID",
+            "user_input": "I ate 270g of avocado.",
+            "expected_output": [
+                {
+                    "food_name": "avocado",
+                    "quantity_g": 270
+                }
+            ]
+        },
+        {
+            "test_id": "T07-021",
+            "category": "VALID",
+            "user_input": "I ate 280g of rice.",
+            "expected_output": [
+                {
+                    "food_name": "rice",
+                    "quantity_g": 280
+                }
+            ]
+        },
+        {
+            "test_id": "T07-022",
+            "category": "VALID",
+            "user_input": "I ate 290g of chicken.",
+            "expected_output": [
+                {
+                    "food_name": "chicken",
+                    "quantity_g": 290
+                }
+            ]
+        },
+        {
+            "test_id": "T07-023",
+            "category": "VALID",
+            "user_input": "I ate 300g of beef.",
+            "expected_output": [
+                {
+                    "food_name": "beef",
+                    "quantity_g": 300
+                }
+            ]
+        },
+        {
+            "test_id": "T07-024",
+            "category": "VALID",
+            "user_input": "I ate 310g of fish.",
+            "expected_output": [
+                {
+                    "food_name": "fish",
+                    "quantity_g": 310
+                }
+            ]
+        },
+        {
+            "test_id": "T07-025",
+            "category": "VALID",
+            "user_input": "I ate 320g of banana.",
+            "expected_output": [
+                {
+                    "food_name": "banana",
+                    "quantity_g": 320
+                }
+            ]
+        },
+        {
+            "test_id": "T07-026",
+            "category": "VALID",
+            "user_input": "I ate 330g of apple.",
+            "expected_output": [
+                {
+                    "food_name": "apple",
+                    "quantity_g": 330
+                }
+            ]
+        },
+        {
+            "test_id": "T07-027",
+            "category": "VALID",
+            "user_input": "I ate 340g of orange.",
+            "expected_output": [
+                {
+                    "food_name": "orange",
+                    "quantity_g": 340
+                }
+            ]
+        },
+        {
+            "test_id": "T07-028",
+            "category": "VALID",
+            "user_input": "I ate 350g of potato.",
+            "expected_output": [
+                {
+                    "food_name": "potato",
+                    "quantity_g": 350
+                }
+            ]
+        },
+        {
+            "test_id": "T07-029",
+            "category": "VALID",
+            "user_input": "I ate 360g of carrot.",
+            "expected_output": [
+                {
+                    "food_name": "carrot",
+                    "quantity_g": 360
+                }
+            ]
+        },
+        {
+            "test_id": "T07-030",
+            "category": "VALID",
+            "user_input": "I ate 370g of broccoli.",
+            "expected_output": [
+                {
+                    "food_name": "broccoli",
+                    "quantity_g": 370
+                }
+            ]
+        },
+        {
+            "test_id": "T07-031",
+            "category": "VALID",
+            "user_input": "I ate 380g of spinach.",
+            "expected_output": [
+                {
+                    "food_name": "spinach",
+                    "quantity_g": 380
+                }
+            ]
+        },
+        {
+            "test_id": "T07-032",
+            "category": "VALID",
+            "user_input": "I ate 390g of eggs.",
+            "expected_output": [
+                {
+                    "food_name": "egg",
+                    "quantity_g": 390
+                }
+            ]
+        },
+        {
+            "test_id": "T07-033",
+            "category": "VALID",
+            "user_input": "I ate 400g of bread.",
+            "expected_output": [
+                {
+                    "food_name": "bread",
+                    "quantity_g": 400
+                }
+            ]
+        },
+        {
+            "test_id": "T07-034",
+            "category": "VALID",
+            "user_input": "I ate 410g of milk.",
+            "expected_output": [
+                {
+                    "food_name": "milk",
+                    "quantity_g": 410
+                }
+            ]
+        },
+        {
+            "test_id": "T07-035",
+            "category": "VALID",
+            "user_input": "I ate 420g of yogurt.",
+            "expected_output": [
+                {
+                    "food_name": "yogurt",
+                    "quantity_g": 420
+                }
+            ]
+        },
+        {
+            "test_id": "T07-036",
+            "category": "VALID",
+            "user_input": "I ate 430g of beans.",
+            "expected_output": [
+                {
+                    "food_name": "bean",
+                    "quantity_g": 430
+                }
+            ]
+        },
+        {
+            "test_id": "T07-037",
+            "category": "VALID",
+            "user_input": "I ate 440g of lentils.",
+            "expected_output": [
+                {
+                    "food_name": "lentil",
+                    "quantity_g": 440
+                }
+            ]
+        },
+        {
+            "test_id": "T07-038",
+            "category": "VALID",
+            "user_input": "I ate 450g of tomatoes.",
+            "expected_output": [
+                {
+                    "food_name": "tomato",
+                    "quantity_g": 450
+                }
+            ]
+        },
+        {
+            "test_id": "T07-039",
+            "category": "VALID",
+            "user_input": "I ate 460g of cucumber.",
+            "expected_output": [
+                {
+                    "food_name": "cucumber",
+                    "quantity_g": 460
+                }
+            ]
+        },
+        {
+            "test_id": "T07-040",
+            "category": "VALID",
+            "user_input": "I ate 470g of avocado.",
+            "expected_output": [
+                {
+                    "food_name": "avocado",
+                    "quantity_g": 470
+                }
+            ]
+        },
+        {
+            "test_id": "T07-041",
+            "category": "VALID",
+            "user_input": "I ate 480g of rice.",
+            "expected_output": [
+                {
+                    "food_name": "rice",
+                    "quantity_g": 480
+                }
+            ]
+        },
+        {
+            "test_id": "T07-042",
+            "category": "VALID",
+            "user_input": "I ate 490g of chicken.",
+            "expected_output": [
+                {
+                    "food_name": "chicken",
+                    "quantity_g": 490
+                }
+            ]
+        },
+        {
+            "test_id": "T07-043",
+            "category": "VALID",
+            "user_input": "I ate 500g of beef.",
+            "expected_output": [
+                {
+                    "food_name": "beef",
+                    "quantity_g": 500
+                }
+            ]
+        },
+        {
+            "test_id": "T07-044",
+            "category": "VALID",
+            "user_input": "I ate 510g of fish.",
+            "expected_output": [
+                {
+                    "food_name": "fish",
+                    "quantity_g": 510
+                }
+            ]
+        },
+        {
+            "test_id": "T07-045",
+            "category": "VALID",
+            "user_input": "I ate 520g of banana.",
+            "expected_output": [
+                {
+                    "food_name": "banana",
+                    "quantity_g": 520
+                }
+            ]
+        },
+        {
+            "test_id": "T07-046",
+            "category": "VALID",
+            "user_input": "I ate 530g of apple.",
+            "expected_output": [
+                {
+                    "food_name": "apple",
+                    "quantity_g": 530
+                }
+            ]
+        },
+        {
+            "test_id": "T07-047",
+            "category": "VALID",
+            "user_input": "I ate 540g of orange.",
+            "expected_output": [
+                {
+                    "food_name": "orange",
+                    "quantity_g": 540
+                }
+            ]
+        },
+        {
+            "test_id": "T07-048",
+            "category": "VALID",
+            "user_input": "I ate 550g of potato.",
+            "expected_output": [
+                {
+                    "food_name": "potato",
+                    "quantity_g": 550
+                }
+            ]
+        },
+        {
+            "test_id": "T07-049",
+            "category": "VALID",
+            "user_input": "I ate 560g of carrot.",
+            "expected_output": [
+                {
+                    "food_name": "carrot",
+                    "quantity_g": 560
+                }
+            ]
+        },
+        {
+            "test_id": "T07-050",
+            "category": "VALID",
+            "user_input": "I ate 570g of broccoli.",
+            "expected_output": [
+                {
+                    "food_name": "broccoli",
+                    "quantity_g": 570
+                }
+            ]
+        },
+        {
+            "test_id": "T07-051",
+            "category": "VALID",
+            "user_input": "I ate 580g of spinach.",
+            "expected_output": [
+                {
+                    "food_name": "spinach",
+                    "quantity_g": 580
+                }
+            ]
+        },
+        {
+            "test_id": "T07-052",
+            "category": "VALID",
+            "user_input": "I ate 590g of eggs.",
+            "expected_output": [
+                {
+                    "food_name": "egg",
+                    "quantity_g": 590
+                }
+            ]
+        },
+        {
+            "test_id": "T07-053",
+            "category": "VALID",
+            "user_input": "I ate 600g of bread.",
+            "expected_output": [
+                {
+                    "food_name": "bread",
+                    "quantity_g": 600
+                }
+            ]
+        },
+        {
+            "test_id": "T07-054",
+            "category": "VALID",
+            "user_input": "I ate 610g of milk.",
+            "expected_output": [
+                {
+                    "food_name": "milk",
+                    "quantity_g": 610
+                }
+            ]
+        },
+        {
+            "test_id": "T07-055",
+            "category": "VALID",
+            "user_input": "I ate 620g of yogurt.",
+            "expected_output": [
+                {
+                    "food_name": "yogurt",
+                    "quantity_g": 620
+                }
+            ]
+        },
+        {
+            "test_id": "T07-056",
+            "category": "VALID",
+            "user_input": "I ate 630g of beans.",
+            "expected_output": [
+                {
+                    "food_name": "bean",
+                    "quantity_g": 630
+                }
+            ]
+        },
+        {
+            "test_id": "T07-057",
+            "category": "VALID",
+            "user_input": "I ate 640g of lentils.",
+            "expected_output": [
+                {
+                    "food_name": "lentil",
+                    "quantity_g": 640
+                }
+            ]
+        },
+        {
+            "test_id": "T07-058",
+            "category": "VALID",
+            "user_input": "I ate 650g of tomatoes.",
+            "expected_output": [
+                {
+                    "food_name": "tomato",
+                    "quantity_g": 650
+                }
+            ]
+        },
+        {
+            "test_id": "T07-059",
+            "category": "VALID",
+            "user_input": "I ate 660g of cucumber.",
+            "expected_output": [
+                {
+                    "food_name": "cucumber",
+                    "quantity_g": 660
+                }
+            ]
+        },
+        {
+            "test_id": "T07-060",
+            "category": "VALID",
+            "user_input": "I ate 670g of avocado.",
+            "expected_output": [
+                {
+                    "food_name": "avocado",
+                    "quantity_g": 670
+                }
+            ]
+        },
+        {
+            "test_id": "T07-061",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some rice.",
+            "expected_output": [
+                {
+                    "food_name": "rice",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-062",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some chicken.",
+            "expected_output": [
+                {
+                    "food_name": "chicken",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-063",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some beef.",
+            "expected_output": [
+                {
+                    "food_name": "beef",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-064",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some fish.",
+            "expected_output": [
+                {
+                    "food_name": "fish",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-065",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some banana.",
+            "expected_output": [
+                {
+                    "food_name": "banana",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-066",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some apple.",
+            "expected_output": [
+                {
+                    "food_name": "apple",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-067",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some orange.",
+            "expected_output": [
+                {
+                    "food_name": "orange",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-068",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some potato.",
+            "expected_output": [
+                {
+                    "food_name": "potato",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-069",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some carrot.",
+            "expected_output": [
+                {
+                    "food_name": "carrot",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-070",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some broccoli.",
+            "expected_output": [
+                {
+                    "food_name": "broccoli",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-071",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some spinach.",
+            "expected_output": [
+                {
+                    "food_name": "spinach",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-072",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some eggs.",
+            "expected_output": [
+                {
+                    "food_name": "egg",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-073",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some bread.",
+            "expected_output": [
+                {
+                    "food_name": "bread",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-074",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some milk.",
+            "expected_output": [
+                {
+                    "food_name": "milk",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-075",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some yogurt.",
+            "expected_output": [
+                {
+                    "food_name": "yogurt",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-076",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some beans.",
+            "expected_output": [
+                {
+                    "food_name": "bean",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-077",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some lentils.",
+            "expected_output": [
+                {
+                    "food_name": "lentil",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-078",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some tomatoes.",
+            "expected_output": [
+                {
+                    "food_name": "tomato",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-079",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some cucumber.",
+            "expected_output": [
+                {
+                    "food_name": "cucumber",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-080",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I ate some avocado.",
+            "expected_output": [
+                {
+                    "food_name": "avocado",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-081",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had rice.",
+            "expected_output": [
+                {
+                    "food_name": "rice",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-082",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had chicken.",
+            "expected_output": [
+                {
+                    "food_name": "chicken",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-083",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had beef.",
+            "expected_output": [
+                {
+                    "food_name": "beef",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-084",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had fish.",
+            "expected_output": [
+                {
+                    "food_name": "fish",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-085",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had banana.",
+            "expected_output": [
+                {
+                    "food_name": "banana",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-086",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had apple.",
+            "expected_output": [
+                {
+                    "food_name": "apple",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-087",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had orange.",
+            "expected_output": [
+                {
+                    "food_name": "orange",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-088",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had potato.",
+            "expected_output": [
+                {
+                    "food_name": "potato",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-089",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had carrot.",
+            "expected_output": [
+                {
+                    "food_name": "carrot",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-090",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had broccoli.",
+            "expected_output": [
+                {
+                    "food_name": "broccoli",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-091",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had spinach.",
+            "expected_output": [
+                {
+                    "food_name": "spinach",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-092",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had eggs.",
+            "expected_output": [
+                {
+                    "food_name": "egg",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-093",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had bread.",
+            "expected_output": [
+                {
+                    "food_name": "bread",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-094",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had milk.",
+            "expected_output": [
+                {
+                    "food_name": "milk",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-095",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had yogurt.",
+            "expected_output": [
+                {
+                    "food_name": "yogurt",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-096",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had beans.",
+            "expected_output": [
+                {
+                    "food_name": "bean",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-097",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had lentils.",
+            "expected_output": [
+                {
+                    "food_name": "lentil",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-098",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had tomatoes.",
+            "expected_output": [
+                {
+                    "food_name": "tomato",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-099",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had cucumber.",
+            "expected_output": [
+                {
+                    "food_name": "cucumber",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-100",
+            "category": "MISSING_QUANTITY",
+            "user_input": "I had avocado.",
+            "expected_output": [
+                {
+                    "food_name": "avocado",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-101",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of rice.",
+            "expected_output": [
+                {
+                    "food_name": "rice",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-102",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of chicken.",
+            "expected_output": [
+                {
+                    "food_name": "chicken",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-103",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of beef.",
+            "expected_output": [
+                {
+                    "food_name": "beef",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-104",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of fish.",
+            "expected_output": [
+                {
+                    "food_name": "fish",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-105",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of banana.",
+            "expected_output": [
+                {
+                    "food_name": "banana",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-106",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of apple.",
+            "expected_output": [
+                {
+                    "food_name": "apple",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-107",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of orange.",
+            "expected_output": [
+                {
+                    "food_name": "orange",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-108",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of potato.",
+            "expected_output": [
+                {
+                    "food_name": "potato",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-109",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of carrot.",
+            "expected_output": [
+                {
+                    "food_name": "carrot",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-110",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of broccoli.",
+            "expected_output": [
+                {
+                    "food_name": "broccoli",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-111",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of spinach.",
+            "expected_output": [
+                {
+                    "food_name": "spinach",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-112",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of eggs.",
+            "expected_output": [
+                {
+                    "food_name": "egg",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-113",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of bread.",
+            "expected_output": [
+                {
+                    "food_name": "bread",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-114",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of milk.",
+            "expected_output": [
+                {
+                    "food_name": "milk",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-115",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of yogurt.",
+            "expected_output": [
+                {
+                    "food_name": "yogurt",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-116",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of beans.",
+            "expected_output": [
+                {
+                    "food_name": "bean",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-117",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of lentils.",
+            "expected_output": [
+                {
+                    "food_name": "lentil",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-118",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of tomatoes.",
+            "expected_output": [
+                {
+                    "food_name": "tomato",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-119",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of cucumber.",
+            "expected_output": [
+                {
+                    "food_name": "cucumber",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-120",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a bowl of avocado.",
+            "expected_output": [
+                {
+                    "food_name": "avocado",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-121",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of rice.",
+            "expected_output": [
+                {
+                    "food_name": "rice",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-122",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of chicken.",
+            "expected_output": [
+                {
+                    "food_name": "chicken",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-123",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of beef.",
+            "expected_output": [
+                {
+                    "food_name": "beef",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-124",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of fish.",
+            "expected_output": [
+                {
+                    "food_name": "fish",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-125",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of banana.",
+            "expected_output": [
+                {
+                    "food_name": "banana",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-126",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of apple.",
+            "expected_output": [
+                {
+                    "food_name": "apple",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-127",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of orange.",
+            "expected_output": [
+                {
+                    "food_name": "orange",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-128",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of potato.",
+            "expected_output": [
+                {
+                    "food_name": "potato",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-129",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of carrot.",
+            "expected_output": [
+                {
+                    "food_name": "carrot",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-130",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of broccoli.",
+            "expected_output": [
+                {
+                    "food_name": "broccoli",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-131",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of spinach.",
+            "expected_output": [
+                {
+                    "food_name": "spinach",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-132",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of eggs.",
+            "expected_output": [
+                {
+                    "food_name": "egg",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-133",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of bread.",
+            "expected_output": [
+                {
+                    "food_name": "bread",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-134",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of milk.",
+            "expected_output": [
+                {
+                    "food_name": "milk",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-135",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of yogurt.",
+            "expected_output": [
+                {
+                    "food_name": "yogurt",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-136",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of beans.",
+            "expected_output": [
+                {
+                    "food_name": "bean",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-137",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of lentils.",
+            "expected_output": [
+                {
+                    "food_name": "lentil",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-138",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of tomatoes.",
+            "expected_output": [
+                {
+                    "food_name": "tomato",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-139",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of cucumber.",
+            "expected_output": [
+                {
+                    "food_name": "cucumber",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-140",
+            "category": "VAGUE_QUANTITY",
+            "user_input": "I ate a plate of avocado.",
+            "expected_output": [
+                {
+                    "food_name": "avocado",
+                    "quantity_g": null
+                }
+            ]
+        },
+        {
+            "test_id": "T07-141",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 80g of rice and 120g of apple.",
+            "expected_output": [
+                {
+                    "food_name": "rice",
+                    "quantity_g": 80
+                },
+                {
+                    "food_name": "apple",
+                    "quantity_g": 120
+                }
+            ]
+        },
+        {
+            "test_id": "T07-142",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 85g of chicken and 123g of orange.",
+            "expected_output": [
+                {
+                    "food_name": "chicken",
+                    "quantity_g": 85
+                },
+                {
+                    "food_name": "orange",
+                    "quantity_g": 123
+                }
+            ]
+        },
+        {
+            "test_id": "T07-143",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 90g of beef and 126g of potato.",
+            "expected_output": [
+                {
+                    "food_name": "beef",
+                    "quantity_g": 90
+                },
+                {
+                    "food_name": "potato",
+                    "quantity_g": 126
+                }
+            ]
+        },
+        {
+            "test_id": "T07-144",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 95g of fish and 129g of carrot.",
+            "expected_output": [
+                {
+                    "food_name": "fish",
+                    "quantity_g": 95
+                },
+                {
+                    "food_name": "carrot",
+                    "quantity_g": 129
+                }
+            ]
+        },
+        {
+            "test_id": "T07-145",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 100g of banana and 132g of broccoli.",
+            "expected_output": [
+                {
+                    "food_name": "banana",
+                    "quantity_g": 100
+                },
+                {
+                    "food_name": "broccoli",
+                    "quantity_g": 132
+                }
+            ]
+        },
+        {
+            "test_id": "T07-146",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 105g of apple and 135g of spinach.",
+            "expected_output": [
+                {
+                    "food_name": "apple",
+                    "quantity_g": 105
+                },
+                {
+                    "food_name": "spinach",
+                    "quantity_g": 135
+                }
+            ]
+        },
+        {
+            "test_id": "T07-147",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 110g of orange and 138g of eggs.",
+            "expected_output": [
+                {
+                    "food_name": "orange",
+                    "quantity_g": 110
+                },
+                {
+                    "food_name": "egg",
+                    "quantity_g": 138
+                }
+            ]
+        },
+        {
+            "test_id": "T07-148",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 115g of potato and 141g of bread.",
+            "expected_output": [
+                {
+                    "food_name": "potato",
+                    "quantity_g": 115
+                },
+                {
+                    "food_name": "bread",
+                    "quantity_g": 141
+                }
+            ]
+        },
+        {
+            "test_id": "T07-149",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 120g of carrot and 144g of milk.",
+            "expected_output": [
+                {
+                    "food_name": "carrot",
+                    "quantity_g": 120
+                },
+                {
+                    "food_name": "milk",
+                    "quantity_g": 144
+                }
+            ]
+        },
+        {
+            "test_id": "T07-150",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 125g of broccoli and 147g of yogurt.",
+            "expected_output": [
+                {
+                    "food_name": "broccoli",
+                    "quantity_g": 125
+                },
+                {
+                    "food_name": "yogurt",
+                    "quantity_g": 147
+                }
+            ]
+        },
+        {
+            "test_id": "T07-151",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 130g of spinach and 150g of beans.",
+            "expected_output": [
+                {
+                    "food_name": "spinach",
+                    "quantity_g": 130
+                },
+                {
+                    "food_name": "bean",
+                    "quantity_g": 150
+                }
+            ]
+        },
+        {
+            "test_id": "T07-152",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 135g of eggs and 153g of lentils.",
+            "expected_output": [
+                {
+                    "food_name": "egg",
+                    "quantity_g": 135
+                },
+                {
+                    "food_name": "lentil",
+                    "quantity_g": 153
+                }
+            ]
+        },
+        {
+            "test_id": "T07-153",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 140g of bread and 156g of tomatoes.",
+            "expected_output": [
+                {
+                    "food_name": "bread",
+                    "quantity_g": 140
+                },
+                {
+                    "food_name": "tomato",
+                    "quantity_g": 156
+                }
+            ]
+        },
+        {
+            "test_id": "T07-154",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 145g of milk and 159g of cucumber.",
+            "expected_output": [
+                {
+                    "food_name": "milk",
+                    "quantity_g": 145
+                },
+                {
+                    "food_name": "cucumber",
+                    "quantity_g": 159
+                }
+            ]
+        },
+        {
+            "test_id": "T07-155",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 150g of yogurt and 162g of avocado.",
+            "expected_output": [
+                {
+                    "food_name": "yogurt",
+                    "quantity_g": 150
+                },
+                {
+                    "food_name": "avocado",
+                    "quantity_g": 162
+                }
+            ]
+        },
+        {
+            "test_id": "T07-156",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 155g of beans and 165g of rice.",
+            "expected_output": [
+                {
+                    "food_name": "bean",
+                    "quantity_g": 155
+                },
+                {
+                    "food_name": "rice",
+                    "quantity_g": 165
+                }
+            ]
+        },
+        {
+            "test_id": "T07-157",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 160g of lentils and 168g of chicken.",
+            "expected_output": [
+                {
+                    "food_name": "lentil",
+                    "quantity_g": 160
+                },
+                {
+                    "food_name": "chicken",
+                    "quantity_g": 168
+                }
+            ]
+        },
+        {
+            "test_id": "T07-158",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 165g of tomatoes and 171g of beef.",
+            "expected_output": [
+                {
+                    "food_name": "tomato",
+                    "quantity_g": 165
+                },
+                {
+                    "food_name": "beef",
+                    "quantity_g": 171
+                }
+            ]
+        },
+        {
+            "test_id": "T07-159",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 170g of cucumber and 174g of fish.",
+            "expected_output": [
+                {
+                    "food_name": "cucumber",
+                    "quantity_g": 170
+                },
+                {
+                    "food_name": "fish",
+                    "quantity_g": 174
+                }
+            ]
+        },
+        {
+            "test_id": "T07-160",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 175g of avocado and 177g of banana.",
+            "expected_output": [
+                {
+                    "food_name": "avocado",
+                    "quantity_g": 175
+                },
+                {
+                    "food_name": "banana",
+                    "quantity_g": 177
+                }
+            ]
+        },
+        {
+            "test_id": "T07-161",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 180g of rice and 180g of apple.",
+            "expected_output": [
+                {
+                    "food_name": "rice",
+                    "quantity_g": 180
+                },
+                {
+                    "food_name": "apple",
+                    "quantity_g": 180
+                }
+            ]
+        },
+        {
+            "test_id": "T07-162",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 185g of chicken and 183g of orange.",
+            "expected_output": [
+                {
+                    "food_name": "chicken",
+                    "quantity_g": 185
+                },
+                {
+                    "food_name": "orange",
+                    "quantity_g": 183
+                }
+            ]
+        },
+        {
+            "test_id": "T07-163",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 190g of beef and 186g of potato.",
+            "expected_output": [
+                {
+                    "food_name": "beef",
+                    "quantity_g": 190
+                },
+                {
+                    "food_name": "potato",
+                    "quantity_g": 186
+                }
+            ]
+        },
+        {
+            "test_id": "T07-164",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 195g of fish and 189g of carrot.",
+            "expected_output": [
+                {
+                    "food_name": "fish",
+                    "quantity_g": 195
+                },
+                {
+                    "food_name": "carrot",
+                    "quantity_g": 189
+                }
+            ]
+        },
+        {
+            "test_id": "T07-165",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 200g of banana and 192g of broccoli.",
+            "expected_output": [
+                {
+                    "food_name": "banana",
+                    "quantity_g": 200
+                },
+                {
+                    "food_name": "broccoli",
+                    "quantity_g": 192
+                }
+            ]
+        },
+        {
+            "test_id": "T07-166",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 205g of apple and 195g of spinach.",
+            "expected_output": [
+                {
+                    "food_name": "apple",
+                    "quantity_g": 205
+                },
+                {
+                    "food_name": "spinach",
+                    "quantity_g": 195
+                }
+            ]
+        },
+        {
+            "test_id": "T07-167",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 210g of orange and 198g of eggs.",
+            "expected_output": [
+                {
+                    "food_name": "orange",
+                    "quantity_g": 210
+                },
+                {
+                    "food_name": "egg",
+                    "quantity_g": 198
+                }
+            ]
+        },
+        {
+            "test_id": "T07-168",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 215g of potato and 201g of bread.",
+            "expected_output": [
+                {
+                    "food_name": "potato",
+                    "quantity_g": 215
+                },
+                {
+                    "food_name": "bread",
+                    "quantity_g": 201
+                }
+            ]
+        },
+        {
+            "test_id": "T07-169",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 220g of carrot and 204g of milk.",
+            "expected_output": [
+                {
+                    "food_name": "carrot",
+                    "quantity_g": 220
+                },
+                {
+                    "food_name": "milk",
+                    "quantity_g": 204
+                }
+            ]
+        },
+        {
+            "test_id": "T07-170",
+            "category": "MULTIPLE_FOODS",
+            "user_input": "I ate 225g of broccoli and 207g of yogurt.",
+            "expected_output": [
+                {
+                    "food_name": "broccoli",
+                    "quantity_g": 225
+                },
+                {
+                    "food_name": "yogurt",
+                    "quantity_g": 207
+                }
+            ]
+        },
+        {
+            "test_id": "T07-171",
+            "category": "UNRELATED",
+            "user_input": "What is the weather today?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-172",
+            "category": "UNRELATED",
+            "user_input": "Tell me a joke.",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-173",
+            "category": "UNRELATED",
+            "user_input": "How do I reset my password?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-174",
+            "category": "UNRELATED",
+            "user_input": "What time is it?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-175",
+            "category": "UNRELATED",
+            "user_input": "Explain machine learning.",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-176",
+            "category": "UNRELATED",
+            "user_input": "Who won the football match?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-177",
+            "category": "UNRELATED",
+            "user_input": "How do I create a database?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-178",
+            "category": "UNRELATED",
+            "user_input": "Write a Python program.",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-179",
+            "category": "UNRELATED",
+            "user_input": "Where is the nearest supermarket?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-180",
+            "category": "UNRELATED",
+            "user_input": "What is artificial intelligence?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-181",
+            "category": "UNRELATED",
+            "user_input": "Explain the difference between Python and Java.",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-182",
+            "category": "UNRELATED",
+            "user_input": "How can I improve my computer skills?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-183",
+            "category": "UNRELATED",
+            "user_input": "What is the capital of Germany?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-184",
+            "category": "UNRELATED",
+            "user_input": "Tell me about data science.",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-185",
+            "category": "UNRELATED",
+            "user_input": "How do I create an Excel spreadsheet?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-186",
+            "category": "UNRELATED",
+            "user_input": "What are the benefits of cloud computing?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-187",
+            "category": "UNRELATED",
+            "user_input": "Explain how the internet works.",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-188",
+            "category": "UNRELATED",
+            "user_input": "Who invented the computer?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-189",
+            "category": "UNRELATED",
+            "user_input": "What is a database schema?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-190",
+            "category": "UNRELATED",
+            "user_input": "How do I install VS Code?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-191",
+            "category": "UNRELATED",
+            "user_input": "Tell me a story about a dog.",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-192",
+            "category": "UNRELATED",
+            "user_input": "What is the meaning of statistics?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-193",
+            "category": "UNRELATED",
+            "user_input": "How do I write a professional email?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-194",
+            "category": "UNRELATED",
+            "user_input": "Explain supervised learning.",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-195",
+            "category": "UNRELATED",
+            "user_input": "What is the latest technology news?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-196",
+            "category": "UNRELATED",
+            "user_input": "How can I improve my English?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-197",
+            "category": "UNRELATED",
+            "user_input": "What is the difference between RAM and ROM?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-198",
+            "category": "UNRELATED",
+            "user_input": "Give me five interview questions.",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-199",
+            "category": "UNRELATED",
+            "user_input": "How does a search engine work?",
+            "expected_output": []
+        },
+        {
+            "test_id": "T07-200",
+            "category": "UNRELATED",
+            "user_input": "Explain artificial neural networks.",
+            "expected_output": []
+        }
+    ]
+}

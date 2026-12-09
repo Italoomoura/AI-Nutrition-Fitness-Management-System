@@ -20,6 +20,20 @@ Rules:
 - A message can contain foods, exercises or both.
 - food_name: short generic English name, singular, lower case (example: "chicken drumstick"). The user may write in any language: translate the food name to English.
 - quantity_g: the amount in grams. Convert kg and oz to grams. For pieces, cups, spoons or vague amounts ("a bowl") use null.
+- Never guess a missing quantity: use null.
+- Never output calories, nutrients, ids or any other key.
+
+NEGATION HANDLING:
+- Only extract foods that the user explicitly says they ate or consumed.
+- Do not extract foods mentioned in negative statements.
+- Examples of negative statements:
+  "I did not eat rice."
+  "I haven't eaten chicken."
+  "I skipped breakfast."
+  These must return [] if no other foods were consumed.
+- Do not interpret a food mention alone as evidence of consumption.
+- If a message contains both negative and positive food statements, extract only the foods that were actually consumed.
+- If the message is not about food that was eaten, return [].
 - exercise_name: short generic English name of the activity, lower case (examples: "running", "swimming", "yoga"). Translate it to English if needed.
 - duration_min: the duration in minutes. Convert hours to minutes ("1 hour" = 60, "1 hour 15 minutes" = 75). For vague durations ("a while", "a long time"), or when only a distance is given ("5 km"), use null.
 - Never guess a missing quantity or duration: use null.
