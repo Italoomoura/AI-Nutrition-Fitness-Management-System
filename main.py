@@ -1,6 +1,6 @@
 """Terminal application.
 
-Flow: register -> log in -> profile -> goal -> describe a meal (AI) -> confirm -> dashboard image -> log out.
+Flow: register -> log in -> profile -> goal -> describe a meal and/or an exercise (AI) -> confirm -> dashboard image -> log out.
 Run with:  python main.py
 """
 import getpass
@@ -13,13 +13,14 @@ ACTIVITY = ["sedentary", "light", "moderate", "active", "very_active"]
 GOALS = {"1": "lose_weight", "2": "gain_muscle", "3": "maintain"}
 
 HELP = """Commands:
-  /profile    view or update age, height, weight and activity level
+  /profile    view or update age, height, weight and activity level (weight is needed for exercises)
   /goal       choose lose weight, gain muscle or maintain weight
-  /history    list your latest meal entries
+  /history    list your latest meals and exercises
   /dashboard  rewrite the dashboard image now
   /logout     end the session
   /help       show this list
-Anything else is a meal description, for example: I ate 100g of rice and 150g of beef"""
+Anything else is a description of what you ate and/or did, for example:
+  I ate 100g of rice and ran for 30 minutes"""
 
 
 def say(text=""):
@@ -67,60 +68,102 @@ def set_goal(conn, user_id):
         db.update_profile(conn, user_id, goal=GOALS[choice])
         say("Goal saved.")
     else:
-        say("Goal not changed.")
+        say("Invalid or empty selection. Choose 1, 2 or 3. Your goal has not changed.")
 
 
 def show_history(conn, user_id):
-    rows = db.get_history(conn, user_id)
-    if not rows:
-        say("No meal entries yet.")
-    for r in rows:
-        say(f"{r['consumed_at']:%Y-%m-%d %H:%M}  {r['food_name'][:40]:40} {r['quantity_g']:>7} g  {r['calories_kcal']:>8} kcal")
+    """Latest meals and exercises together, newest first, each line labelled MEAL or EXERCISE."""
+    lines = []
+    for r in db.get_history(conn, user_id):
+        lines.append((r["consumed_at"],
+                      f"{r['consumed_at']:%Y-%m-%d %H:%M}  MEAL      {r['food_name'][:40]:40} "
+                      f"{r['quantity_g']:>7} g    {r['calories_kcal']:>8} kcal"))
+    for r in db.get_exercises(conn, user_id):
+        lines.append((r["performed_at"],
+                      f"{r['performed_at']:%Y-%m-%d %H:%M}  EXERCISE  {r['exercise_name'][:40]:40} "
+                      f"{r['duration_min']:>7} min  {r['calories_burned_kcal']:>8} kcal burned"))
+    if not lines:
+        say("No entries yet.")
+    for _, line in sorted(lines, key=lambda pair: pair[0], reverse=True)[:20]:
+        say(line)
 
 
 def refresh_dashboard(conn, user_id, username):
     try:
         path = dashboard.write_dashboard(db.get_entries_for_dashboard(conn, user_id), username)
         say(f"Dashboard updated: {path}")
-    except Exception as error:  # the meal is already saved; only warn
+    except Exception as error:  # the data is already saved; only warn
         say(f"Warning: the dashboard could not be written ({error.__class__.__name__}). Your data is safe.")
 
 
-def record_meal(conn, user_id, username, foods, text, llm=assistant.call_gemini):
+def record_entry(conn, user_id, username, foods, exercises, text, llm=assistant.call_gemini):
+    """One sentence -> foods and/or exercises -> one preview -> one [y/n] -> save each part -> show the results.
+
+    A MEAL row and an EXERCISE row are saved separately: if one fails, the other stays saved
+    and the user is told which part failed.
+    """
     try:
-        items = assistant.extract_foods(text, llm)
+        food_items, exercise_items = assistant.extract_items(text, llm)
     except assistant.AssistantError as error:
         say(str(error))
         return
-    if not items:
-        say("I did not find any food in that message. Describe what you ate, for example: I ate 100g of rice.")
+    if not food_items and not exercise_items:
+        say("I did not find any food or exercise in that message. "
+            "Describe what you ate or did, for example: I ate 100g of rice and ran for 30 minutes.")
         return
 
-    resolved = assistant.resolve_items(items, foods, ask, say)
-    if not resolved:
+    if exercise_items and db.get_profile(conn, user_id)["weight_kg"] is None:
+        say("I need your weight to estimate the calories burned. Run /profile to set it, then describe your entry again. "
+            "Nothing was saved.")
+        return
+
+    resolved_foods = assistant.resolve_items(food_items, foods, ask, say) if food_items else []
+    resolved_exercises = assistant.resolve_exercises(exercise_items, exercises, ask, say) if exercise_items else []
+    if not resolved_foods and not resolved_exercises:
         say("Nothing to save.")
         return
 
     say("I understood:")
-    for item in resolved:
-        say(f"  {item['food_name'][:50]:50} {item['quantity_g']:g} g")
+    if resolved_foods:
+        say("  Meal")
+        for item in resolved_foods:
+            say(f"    {item['food_name'][:50]:50} {item['quantity_g']:g} g")
+    if resolved_exercises:
+        say("  Exercise")
+        for item in resolved_exercises:
+            say(f"    {item['exercise_name'][:50]:50} {item['duration_min']:g} min")
     if ask("Save this? [y/n]: ").strip().lower() not in ("y", "yes"):
         say("Cancelled. Nothing was saved.")
         return
 
-    status, error_message, entries = db.save_meal(conn, user_id, text, resolved)
-    if status != "PROCESSED":
-        say(f"The meal could not be saved ({error_message or status}). Please try again.")
-        return
-    say("Saved. Calculated by the database:")
-    for e in entries:
-        say(f"  {e['food_name'][:50]:50} {e['calories_kcal']} kcal | P {e['protein_g']} g | C {e['carbohydrates_g']} g | F {e['fat_g']} g")
-    say(f"Total: {sum(e['calories_kcal'] for e in entries)} kcal")
-    refresh_dashboard(conn, user_id, username)
+    saved_something = False
+    if resolved_foods:
+        status, error_message, entries = db.save_meal(conn, user_id, text, resolved_foods)
+        if status != "PROCESSED":
+            say(f"The meal could not be saved ({error_message or status}). Please try again.")
+        else:
+            saved_something = True
+            say("Meal saved. Calculated by the database:")
+            for e in entries:
+                say(f"  {e['food_name'][:50]:50} {e['calories_kcal']} kcal | P {e['protein_g']} g | C {e['carbohydrates_g']} g | F {e['fat_g']} g")
+            say(f"Total: {sum(e['calories_kcal'] for e in entries)} kcal")
+    if resolved_exercises:
+        status, error_message, entries = db.save_exercise(conn, user_id, text, resolved_exercises)
+        if status != "PROCESSED":
+            say(f"The exercise could not be saved ({error_message or status}). Please try again.")
+        else:
+            saved_something = True
+            say("Exercise saved. Calculated by the database:")
+            for e in entries:
+                say(f"  {e['exercise_name'][:50]:50} {float(e['duration_min']):g} min | MET {e['met_value']} | weight used {e['weight_kg_used']} kg")
+            say(f"Calories burned (estimate): {sum(e['calories_burned_kcal'] for e in entries)} kcal")
+    if saved_something:
+        refresh_dashboard(conn, user_id, username)
 
 
 def session(conn, user_id, username):
     foods = db.load_foods(conn)
+    exercises = db.load_exercises(conn)
     say(f"Welcome, {username}. Type /help for commands.")
     while True:
         text = ask(f"\n{username}> ").strip()
@@ -143,7 +186,7 @@ def session(conn, user_id, username):
         elif text.startswith("/"):
             say("Unknown command. Type /help.")
         else:
-            record_meal(conn, user_id, username, foods, text)
+            record_entry(conn, user_id, username, foods, exercises, text)
 
 
 def register(conn):
@@ -153,19 +196,19 @@ def register(conn):
         return
     password = getpass.getpass("Choose a password (min. 8 characters): ")
     if len(password) < 8:
-        say("The password is too short.")
+        say("Password must contain at least 8 characters.")
         return
     if db.register_user(conn, username, password):
         say("Account created. You can log in now.")
     else:
-        say("That username is already taken.")
+        say("This username already exists. Please choose another username.")
 
 
 def login(conn):
     username = ask("Username: ").strip()
     user_id = db.login_user(conn, username, getpass.getpass("Password: "))
     if user_id is None:
-        say("Wrong username or password.")
+        say("Invalid username or password. Please try again.")
         return
     session(conn, user_id, username)
 
@@ -174,18 +217,39 @@ def main():
     try:
         conn = db.connect()
     except Exception:
-        say("Could not connect to the database. Check DATABASE_URL in your .env file and run setup_db.py.")
+        say(
+            "Could not connect to the database. "
+            "Check DATABASE_URL in your .env file "
+            "and ensure PostgreSQL is running."
+        )
         return
+
     say("AI-Powered Nutrition and Fitness Management System")
-    while True:
-        choice = ask("\n[1] Register  [2] Log in  [3] Quit: ").strip()
-        if choice == "1":
-            register(conn)
-        elif choice == "2":
-            login(conn)
-        elif choice == "3":
-            break
-    conn.close()
+
+    try:
+        while True:
+            choice = ask(
+                "\n[1] Register  [2] Log in  [3] Quit: "
+            ).strip()
+
+            if choice == "1":
+                register(conn)
+
+            elif choice == "2":
+                login(conn)
+
+            elif choice == "3":
+                say("Goodbye!")
+                break
+
+            elif choice.startswith("/"):
+                say("Please log in to access protected commands.")
+
+            else:
+                say("Invalid selection. Please enter 1, 2 or 3.")
+
+    finally:
+        conn.close()
 
 
 if __name__ == "__main__":

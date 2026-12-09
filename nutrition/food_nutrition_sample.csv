@@ -1,8 +1,101 @@
-food_id,food_name,serving_size_g,calories_kcal,protein_g,carbohydrates_g,fat_g,fibre_g,source
-1,Banana,100,89,1.09,22.84,0.33,2.6,SAMPLE (approximate values for tests only)
-2,"Apples, raw, with skin",100,52,0.26,13.81,0.17,2.4,SAMPLE
-3,"Rice, white, long-grain, cooked",100,130,2.69,28.17,0.28,0.4,SAMPLE
-4,"Rice, brown, long-grain, cooked",100,123,2.74,25.58,0.97,1.6,SAMPLE
-5,"Beef, ground, 85% lean, cooked",100,250,25.9,0,15.4,0,SAMPLE
-6,"Chicken, broilers or fryers, drumstick, meat and skin, raw",100,161,17.5,0,9.2,0,SAMPLE
-7,"Egg, whole, cooked, hard-boiled",100,155,12.58,1.12,10.61,0,SAMPLE
+food_id,food_name,category,serving_size_g,calories_kcal,protein_g,carbohydrates_g,fat_g,fibre_g,preparation_method,source_name,source_id,source_url
+1,Banana,Fruit,100,89,1.09,22.84,0.33,2.6,Raw,USDA FoodData Central (SR Legacy),173944,https://fdc.nal.usda.gov/fdc-app.html#/food-details/173944/nutrients
+2,"Apple, raw, with skin",Fruit,100,52,0.26,13.81,0.17,2.4,Raw,USDA FoodData Central (SR Legacy),171688,https://fdc.nal.usda.gov/food-details/171688/nutrients
+3,"Oranges, raw, all commercial varieties",Fruit,100,47,0.94,11.75,0.12,2.4,Raw,USDA FoodData Central (SR Legacy),169097,https://fdc.nal.usda.gov/food-details/169097/nutrients
+4,"Avocados, raw, all commercial varieties",Fruit,100,160,2.0,8.53,14.7,6.7,Raw,USDA FoodData Central,171705,https://fdc.nal.usda.gov/food-details/171705/nutrients
+5,"Pineapple, raw, all varieties",Fruit,100,50,0.54,13.1,0.12,1.4,Raw,USDA FoodData Central,169124,https://fdc.nal.usda.gov/food-details/169124/nutrients
+6,"Mangos, raw",Fruit,100,60,0.82,15.0,0.38,1.6,Raw,USDA FoodData Central (SR Legacy),169910,https://fdc.nal.usda.gov/food-details/169910/nutrients
+7,"Watermelon, raw",Fruit,100,30,0.61,7.55,0.15,0.4,Raw,USDA FoodData Central (SR Legacy),167765,https://fdc.nal.usda.gov/food-details/167765/nutrients
+8,"Strawberries, raw",Fruit,100,32,0.67,7.68,0.3,2.0,Raw,USDA FoodData Central (SR Legacy),167762,https://fdc.nal.usda.gov/food-details/167762/nutrients
+9,"Blueberries, raw",Fruit,100,57,0.74,14.5,0.33,2.4,Raw,USDA FoodData Central (SR Legacy),171711,https://fdc.nal.usda.gov/food-details/171711/nutrients
+10,"Grapes, red or green (European type, such as Thompson seedless), raw",Fruit,100,69,0.72,18.1,0.16,0.9,Raw,USDA FoodData Central (SR Legacy),174683,https://fdc.nal.usda.gov/food-details/174683/nutrients
+11,"Papayas, raw",Fruit,100,43,0.47,10.8,0.26,1.7,Raw,USDA FoodData Central (SR Legacy),169926,https://fdc.nal.usda.gov/food-details/169926/nutrients
+12,"Kiwifruit, green, raw",Fruit,100,61,1.14,14.7,0.52,3.0,Raw,USDA FoodData Central (SR Legacy),168153,https://fdc.nal.usda.gov/food-details/168153/nutrients
+13,"Pears, raw",Fruit,100,57,0.36,15.2,0.14,3.1,Raw,USDA FoodData Central (SR Legacy),169118,https://fdc.nal.usda.gov/food-details/169118/nutrients
+14,"Peaches, yellow, raw",Fruit,100,39,0.91,9.54,0.25,1.5,Raw,USDA FoodData Central (SR Legacy),169928,https://fdc.nal.usda.gov/food-details/169928/nutrients
+15,"Cherries, sweet, raw",Fruit,100,63,1.06,16.0,0.2,2.1,Raw,USDA FoodData Central (SR Legacy),171719,https://fdc.nal.usda.gov/food-details/171719/nutrients
+16,"Plums, raw",Fruit,100,46,0.7,11.4,0.28,1.4,Raw,USDA FoodData Central (SR Legacy),169949,https://fdc.nal.usda.gov/food-details/169949/nutrients
+17,"Pomegranates, raw",Fruit,100,83,1.67,18.7,1.17,4.0,Raw,USDA FoodData Central (SR Legacy),169134,https://fdc.nal.usda.gov/food-details/169134/nutrients
+18,"Guavas, common, raw",Fruit,100,68,2.55,14.3,0.95,5.4,Raw,USDA FoodData Central (SR Legacy),173044,https://fdc.nal.usda.gov/food-details/173044/nutrients
+19,"Raspberries, raw",Fruit,100,52,1.2,11.9,0.65,6.5,Raw,USDA FoodData Central (SR Legacy),167755,https://fdc.nal.usda.gov/food-details/167755/nutrients
+20,"Blackberries, raw",Fruit,100,43,1.39,9.61,0.49,5.3,Raw,USDA FoodData Central (SR Legacy),173946,https://fdc.nal.usda.gov/food-details/173946/nutrients
+21,"Carrots, raw",Vegetable,100,41,0.93,9.58,0.24,2.8,Raw,USDA FoodData Central (SR Legacy),170393,https://fdc.nal.usda.gov/food-details/170393/nutrients
+22,"Broccoli, raw",Vegetable,100,34,2.82,6.64,0.37,2.6,Raw,USDA FoodData Central (SR Legacy),170379,https://fdc.nal.usda.gov/food-details/170379/nutrients
+23,"Spinach, raw",Vegetable,100,23,2.86,3.63,0.39,2.2,Raw,USDA FoodData Central (SR Legacy),168462,https://fdc.nal.usda.gov/food-details/168462/nutrients
+24,"Cucumber, with peel, raw",Vegetable,100,15,0.65,3.63,0.11,0.5,Raw,USDA FoodData Central (SR Legacy),168409,https://fdc.nal.usda.gov/food-details/168409/nutrients
+25,"Tomatoes, red, ripe, raw, year round average",Vegetable,100,18,0.88,3.89,0.2,1.2,Raw,USDA FoodData Central (SR Legacy),170457,https://fdc.nal.usda.gov/food-details/170457/nutrients
+26,"Onions, raw",Vegetable,100,40,1.1,9.34,0.1,1.7,Raw,USDA FoodData Central (SR Legacy),170000,https://fdc.nal.usda.gov/food-details/170000/nutrients
+27,"Peppers, sweet, green, raw",Vegetable,100,20,0.86,4.64,0.17,1.7,Raw,USDA FoodData Central (SR Legacy),170427,https://fdc.nal.usda.gov/food-details/170427/nutrients
+28,"Cabbage, raw",Vegetable,100,25,1.28,5.8,0.1,2.5,Raw,USDA FoodData Central (SR Legacy),169975,https://fdc.nal.usda.gov/food-details/169975/nutrients
+29,"Cauliflower, raw",Vegetable,100,25,1.92,4.97,0.28,2.0,Raw,USDA FoodData Central (SR Legacy),169986,https://fdc.nal.usda.gov/food-details/169986/nutrients
+30,"Beans, snap, green, raw",Vegetable,100,31,1.83,6.97,0.22,2.7,Raw,USDA FoodData Central (SR Legacy),169961,https://fdc.nal.usda.gov/food-details/169961/nutrients
+31,"Peas, green, raw",Vegetable,100,81,5.42,14.4,0.4,5.7,Raw,USDA FoodData Central (SR Legacy),170419,https://fdc.nal.usda.gov/food-details/170419/nutrients
+32,"Beets, raw",Vegetable,100,43,1.61,9.56,0.17,2.8,Raw,USDA FoodData Central (SR Legacy),169145,https://fdc.nal.usda.gov/food-details/169145/nutrients
+33,"Celery, raw",Vegetable,100,14,0.69,2.97,0.17,1.6,Raw,USDA FoodData Central (SR Legacy),169988,https://fdc.nal.usda.gov/food-details/169988/nutrients
+34,"Asparagus, raw",Vegetable,100,20,2.2,3.88,0.12,2.1,Raw,USDA FoodData Central (SR Legacy),168389,https://fdc.nal.usda.gov/food-details/168389/nutrients
+35,"Eggplant, raw",Vegetable,100,25,0.98,5.88,0.18,3.0,Raw,USDA FoodData Central (SR Legacy),169228,https://fdc.nal.usda.gov/food-details/169228/nutrients
+36,"Squash, summer, zucchini, includes skin, raw",Vegetable,100,17,1.21,3.11,0.32,1.0,Raw,USDA FoodData Central (SR Legacy),169291,https://fdc.nal.usda.gov/food-details/169291/nutrients
+37,"Pumpkin, raw",Vegetable,100,26,1.0,6.5,0.1,0.5,Raw,USDA FoodData Central (SR Legacy),168448,https://fdc.nal.usda.gov/food-details/168448/nutrients
+38,"Sweet potato, raw, unprepared",Vegetable,100,86,1.57,20.1,0.05,3.0,Raw,USDA FoodData Central (SR Legacy),168482,https://fdc.nal.usda.gov/food-details/168482/nutrients
+39,"Garlic, raw",Vegetable,100,149,6.36,33.1,0.5,2.1,Raw,USDA FoodData Central (SR Legacy),169230,https://fdc.nal.usda.gov/food-details/169230/nutrients
+40,"Ginger root, raw",Vegetable,100,80,1.82,17.8,0.75,2.0,Raw,USDA FoodData Central (SR Legacy),169231,https://fdc.nal.usda.gov/food-details/169231/nutrients
+41,"Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",Protein,100,120,22.5,0.0,2.62,0.0,Raw,USDA FoodData Central (SR Legacy),171077,https://fdc.nal.usda.gov/food-details/171077/nutrients
+42,"Beef, ground, 90% lean meat / 10% fat, raw",Protein,100,176,20.0,0.0,10.0,0.0,Raw,USDA FoodData Central (SR Legacy),174030,https://fdc.nal.usda.gov/food-details/174030/nutrients
+43,"Fish, salmon, Atlantic, farmed, raw",Protein,100,208,20.4,0.0,13.4,0.0,Raw,USDA FoodData Central (SR Legacy),175167,https://fdc.nal.usda.gov/food-details/175167/nutrients
+44,"Fish, tuna, light, canned in water, without salt, drained solids",Protein,100,116,25.5,0.0,0.82,0.0,"Canned, drained",USDA FoodData Central,171986,https://fdc.nal.usda.gov/food-details/171986/nutrients
+45,"Egg, whole, raw, fresh",Protein,100,143,12.6,0.72,9.51,0.0,"Fresh, whole",USDA FoodData Central,171287,https://fdc.nal.usda.gov/food-details/171287/nutrients
+46,"Pork, fresh, loin, tenderloin, separable lean only, raw",Protein,100,109,21.0,0.0,2.17,0.0,"Fresh, lean",USDA FoodData Central,168249,https://fdc.nal.usda.gov/food-details/168249/nutrients
+47,"Turkey, whole, breast, meat only, raw",Protein,100,114,23.7,0.14,1.48,0.0,"Fresh, lean",USDA FoodData Central,171098,https://fdc.nal.usda.gov/food-details/171098/nutrients
+48,"Fish, cod, Atlantic, raw",Protein,100,82,17.8,0.0,0.67,0.0,"Fresh, raw",USDA FoodData Central,171955,https://fdc.nal.usda.gov/food-details/171955/nutrients
+49,"Crustaceans, shrimp, raw",Protein,100,85,20.1,0.0,0.51,0.0,Raw,USDA FoodData Central (SR Legacy),175179,https://fdc.nal.usda.gov/food-details/175179/nutrients
+50,"Crustaceans, crab, blue, raw",Protein,100,87,18.1,0.04,1.08,0.0,Raw,USDA FoodData Central (SR Legacy),174204,https://fdc.nal.usda.gov/food-details/174204/nutrients
+51,"Beef, grass-fed, strip steaks, lean only, raw",Protein,100,117,23.1,0.0,2.69,0.0,Raw,USDA FoodData Central (SR Legacy),169429,https://fdc.nal.usda.gov/food-details/169429/nutrients
+52,"Beef, variety meats and by-products, liver, raw",Protein,100,135,20.4,3.63,3.89,0.0,Raw,USDA FoodData Central (SR Legacy),169451,https://fdc.nal.usda.gov/food-details/169451/nutrients
+53,"Chicken, skin (drumsticks and thighs), raw",Protein,100,440,9.58,44.2,0.79,0.0,Raw,USDA FoodData Central (SR Legacy),172855,https://fdc.nal.usda.gov/food-details/172855/nutrients
+54,"Chicken, broilers or fryers, drumstick, meat and skin, raw",Protein,100,161,18.1,9.2,0.11,0.0,Raw,USDA FoodData Central (SR Legacy),172373,https://fdc.nal.usda.gov/food-details/172373/nutrients
+55,"Duck, domesticated, meat only, raw",Protein,100,135,18.3,5.95,0.94,0.0,Raw,USDA FoodData Central (SR Legacy),172410,https://fdc.nal.usda.gov/food-details/172410/nutrients
+56,"Lamb, New Zealand, imported, loin chop, separable lean and fat, raw",Protein,100,298,15.4,26.2,0.22,0.0,Raw,USDA FoodData Central (SR Legacy),172517,https://fdc.nal.usda.gov/food-details/172517/nutrients
+57,"Lamb, New Zealand, imported, leg chop/steak, bone-in, separable lean and fat, raw",Protein,100,206,18.6,0.13,14.5,0.0,Raw,USDA FoodData Central (SR Legacy),174342,https://fdc.nal.usda.gov/food-details/174342/nutrients
+58,"Fish, sardine, Atlantic, canned in oil, drained solids with bone",Protein,100,208,24.6,0.0,11.4,0.0,"Canned, drained",USDA FoodData Central (SR Legacy),175139,https://fdc.nal.usda.gov/food-details/175139/nutrients
+59,"Fish, mackerel, Atlantic, raw",Protein,100,205,18.6,0.0,13.9,0.0,Raw,USDA FoodData Central (SR Legacy),175119,https://fdc.nal.usda.gov/food-details/175119/nutrients
+60,"Fish, tilapia, raw",Protein,100,96,20.1,0.0,1.7,0.0,Raw,USDA FoodData Central (SR Legacy),175176,https://fdc.nal.usda.gov/food-details/175176/nutrients
+61,"Rice, white, medium-grain, raw, unenriched",Grain,100,360,6.61,79.3,0.58,0.0,Raw,USDA FoodData Central (SR Legacy),169760,https://fdc.nal.usda.gov/food-details/169760/nutrients
+62,"Rice, brown, long-grain, raw",Grain,100,367,7.54,76.2,3.2,3.6,Raw,USDA FoodData Central (SR Legacy),169703,https://fdc.nal.usda.gov/food-details/169703/nutrients
+63,"Lentils, raw",Protein,100,352,24.6,63.4,1.06,10.7,Raw,USDA FoodData Central (SR Legacy),172420,https://fdc.nal.usda.gov/food-details/172420/nutrients
+64,"Cereals, oats, regular and quick, not fortified, dry",Grain,100,379,13.2,67.7,6.52,10.1,Dry,USDA FoodData Central (SR Legacy),173904,https://fdc.nal.usda.gov/food-details/173904/nutrients
+65,"Corn, sweet, yellow, raw",Vegetable,100,86,3.27,18.7,1.35,2.0,Raw,USDA FoodData Central (SR Legacy),169998,https://fdc.nal.usda.gov/food-details/169998/nutrients
+66,"Wheat, hard red winter",Grain,100,327,12.6,71.2,1.54,12.2,Raw,USDA FoodData Central (SR Legacy),168890,https://fdc.nal.usda.gov/food-details/168890/nutrients
+67,"Millet, raw",Grain,100,378,11.0,72.8,4.22,8.5,Raw,USDA FoodData Central (SR Legacy),169702,https://fdc.nal.usda.gov/food-details/169702/nutrients
+68,"Sorghum grain, raw",Grain,100,329,10.6,72.1,3.46,6.7,Raw,USDA FoodData Central (SR Legacy),169716,https://fdc.nal.usda.gov/food-details/169716/nutrients
+69,"Potatoes, raw, skin",Vegetable,100,58,2.57,12.4,0.1,2.5,Raw,USDA FoodData Central (SR Legacy),170032,https://fdc.nal.usda.gov/food-details/170032/nutrients
+70,"Cassava, raw",Vegetable,100,160,1.36,38.1,0.28,1.8,Raw,USDA FoodData Central (SR Legacy),169985,https://fdc.nal.usda.gov/food-details/169985/nutrients
+71,"Yam, raw",Vegetable,100,118,1.53,27.9,0.17,4.1,Raw,USDA FoodData Central (SR Legacy),170071,https://fdc.nal.usda.gov/food-details/170071/nutrients
+72,"Plantains, green, raw",Fruit,100,152,1.25,36.7,0.07,2.2,Raw,USDA FoodData Central (SR Legacy),168215,https://fdc.nal.usda.gov/food-details/168215/nutrients
+73,"Bread, wheat",Grain,100,274,10.7,47.5,4.53,4.0,Baked,USDA FoodData Central (SR Legacy),172686,https://fdc.nal.usda.gov/food-details/172686/nutrients
+74,"Pasta, dry, enriched",Grain,100,371,13.0,74.7,1.51,3.2,Dry,USDA FoodData Central (SR Legacy),169736,https://fdc.nal.usda.gov/food-details/169736/nutrients
+75,"Couscous, dry",Grain,100,376,12.8,77.4,0.64,5.0,Dry,USDA FoodData Central (SR Legacy),169699,https://fdc.nal.usda.gov/food-details/169699/nutrients
+76,Buckwheat,Grain,100,343,13.2,71.5,3.4,10.0,Unspecified,USDA FoodData Central (SR Legacy),170286,https://fdc.nal.usda.gov/food-details/170286/nutrients
+77,Rye grain,Grain,100,338,10.3,75.9,1.63,15.1,Unspecified,USDA FoodData Central (SR Legacy),168884,https://fdc.nal.usda.gov/food-details/168884/nutrients
+78,"Barley, pearled, raw",Grain,100,352,9.91,77.7,1.16,15.6,Raw,USDA FoodData Central (SR Legacy),170284,https://fdc.nal.usda.gov/food-details/170284/nutrients
+79,"Quinoa, uncooked",Grain,100,368,14.1,64.2,6.07,7.0,Raw,USDA FoodData Central (SR Legacy),168874,https://fdc.nal.usda.gov/food-details/168874/nutrients
+80,Amaranth grain,Cereal Grains and Pasta,100,371,13.6,65.2,7.02,6.7,Uncooked,USDA FoodData Central,170682,https://fdc.nal.usda.gov/food-details/170682/nutrients
+81,Teff,Cereal Grains and Pasta,100,367,13.3,73.1,2.38,8.0,Uncooked,USDA FoodData Central,169747,https://fdc.nal.usda.gov/food-details/169747/nutrients
+82,Cowpeas (Catjang),Legumes and Legume Products,100,343,23.8,59.6,2.07,10.7,Raw,USDA FoodData Central,175208,https://fdc.nal.usda.gov/food-details/175208/nutrients
+83,Kidney beans,Legumes and Legume Products,100,333,23.6,60.0,0.83,24.9,Raw,USDA FoodData Central,175193,https://fdc.nal.usda.gov/food-details/175193/nutrients
+84,Black beans,Legumes and Legume Products,100,341,21.6,62.4,1.42,15.5,Raw,USDA FoodData Central,173734,https://fdc.nal.usda.gov/food-details/173734/nutrients
+85,Pinto beans,Legumes and Legume Products,100,347,21.4,62.6,1.23,15.5,Raw,USDA FoodData Central,175199,https://fdc.nal.usda.gov/food-details/175199/nutrients
+86,Chickpeas,Legumes and Legume Products,100,378,20.5,63.0,6.04,12.2,Raw,USDA FoodData Central,173756,https://fdc.nal.usda.gov/food-details/173756/nutrients
+87,Mung beans,Legumes and Legume Products,100,347,23.9,62.6,1.15,16.3,Raw,USDA FoodData Central,174256,https://fdc.nal.usda.gov/food-details/174256/nutrients
+88,Adzuki beans,Legumes and Legume Products,100,329,19.9,62.9,0.53,12.7,Raw,USDA FoodData Central,173727,https://fdc.nal.usda.gov/food-details/173727/nutrients
+89,Black-eyed peas,Legumes and Legume Products,100,336,23.5,60.0,1.26,10.6,Raw,USDA FoodData Central,173758,https://fdc.nal.usda.gov/food-details/173758/nutrients
+90,Lupins,Legumes and Legume Products,100,371,36.2,40.4,9.74,18.9,Raw,USDA FoodData Central,172423,https://fdc.nal.usda.gov/food-details/172423/nutrients
+91,"Milk, whole, 3.25% milkfat, with added vitamin D",Dairy Products,100,61,3.15,4.8,3.25,0.0,Fluid,USDA FoodData Central (SR Legacy),171265,https://fdc.nal.usda.gov/food-details/171265/nutrients
+92,"Milk, nonfat, fluid, with added vitamin A and vitamin D",Dairy Products,100,34,3.37,4.96,0.08,0.0,Fluid,USDA FoodData Central (SR Legacy),171269,https://fdc.nal.usda.gov/food-details/171269/nutrients
+93,"Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D",Dairy Products,100,42,3.37,4.99,0.97,0.0,Fluid,USDA FoodData Central (SR Legacy),170872,https://fdc.nal.usda.gov/food-details/170872/nutrients
+94,"Milk, goat, fluid, with added vitamin D",Dairy Products,100,69,3.56,4.45,4.14,0.0,Fluid,USDA FoodData Central (SR Legacy),171278,https://fdc.nal.usda.gov/food-details/171278/nutrients
+95,"Yogurt, plain, whole milk",Dairy Products,100,61,3.47,4.66,3.25,0.0,Plain,USDA FoodData Central (SR Legacy),171284,https://fdc.nal.usda.gov/food-details/171284/nutrients
+96,"Yogurt, Greek, plain, whole milk",Dairy Products,100,97,9.0,3.98,5.0,0.0,Plain,USDA FoodData Central (SR Legacy),171304,https://fdc.nal.usda.gov/food-details/171304/nutrients
+97,"Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",Dairy Products,100,403,22.9,3.37,33.3,0.0,Ready-to-eat,USDA FoodData Central (SR Legacy),173414,https://fdc.nal.usda.gov/food-details/173414/nutrients
+98,"Cheese, mozzarella, whole milk",Dairy Products,100,299,22.2,2.4,22.1,0.0,Ready-to-eat,USDA FoodData Central (SR Legacy),170845,https://fdc.nal.usda.gov/food-details/170845/nutrients
+99,"Cheese, cottage, lowfat, 2% milkfat",Dairy Products,100,81,10.4,4.76,2.27,0.0,Ready-to-eat,USDA FoodData Central (SR Legacy),171282,https://fdc.nal.usda.gov/food-details/171282/nutrients
+100,"Cheese, parmesan, hard",Dairy Products,100,392,35.8,3.22,25.0,0.0,Ready-to-eat,USDA FoodData Central (SR Legacy),170848,https://fdc.nal.usda.gov/food-details/170848/nutrients
