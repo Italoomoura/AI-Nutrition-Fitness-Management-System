@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -6,6 +5,10 @@ import plotly.express as px
 from assistant import assistant
 from nutrition.etl import match_food, calculate_nutrients
 from database import db
+from analytics.dashboard import write_dashboard
+import tempfile
+from pathlib import Path
+import textwrap
 
 st.set_page_config(
     page_title="NutriFit AI",
@@ -27,8 +30,8 @@ if "username" not in st.session_state:
 st.markdown("""
 <style>
 [data-testid="stMetric"] {
-    background-color: rgba(46, 160, 90, 0.08);
-    border: 1px solid rgba(46, 160, 90, 0.25);
+    background-color: #FFFFFF;
+    border: 1px solid #DCE5ED;
     padding: 18px;
     border-radius: 14px;
 }
@@ -37,7 +40,6 @@ st.markdown("""
 }
 </style>
 """, unsafe_allow_html=True)
-
 
 # ---------------- AUTHENTICATION ----------------
 
@@ -185,170 +187,267 @@ def load_user_data():
 # ---------------- DASHBOARD ----------------
 
 def overview():
-
-    st.title(
-        f"Welcome back, {st.session_state.username}! 👋"
-    )
-
-    st.caption("Your personal nutrition dashboard")
-
     df = load_user_data()
 
-    if df.empty:
-
-        cols = st.columns(5)
-
-        for col, label in zip(
-            cols,
-            ["Calories", "Protein", "Carbs", "Fat", "Fibre"]
-        ):
-            col.metric(label, "0")
-
-        st.info("No meals recorded yet. Use AI Log Meal to record your first meal.")
-        return
-
-    today = pd.Timestamp.now(
-        tz="Europe/Berlin"
-    ).date()
+    today = pd.Timestamp.now(tz="Europe/Berlin").date()
 
     period = st.selectbox(
         "Select time period",
-        ["Today", "Last 7 days", "Last 30 days", "All time"], index=1
+        ["Today", "Last 7 days", "Last 30 days", "All time"],
+        index=2
     )
 
-    if period == "Today":
-        filtered = df[df["date"] == today]
+    start = today - pd.Timedelta(
+        days={
+            "Today": 0,
+            "Last 7 days": 6,
+            "Last 30 days": 29
+        }.get(period, 0)
+    )
 
-    elif period == "Last 7 days":
-        start = today - pd.Timedelta(days=6)
-        filtered = df[df["date"].between(start, today)]
+    end = today
 
-    elif period == "Last 30 days":
-        start = today - pd.Timedelta(days=29)
-        filtered = df[df["date"].between(start, today)]
+    if period == "All time" and not df.empty:
+        start = df["date"].min()
+        end = df["date"].max()
 
-    else:
-        filtered = df.copy()
+    filtered = (
+        df if df.empty
+        else df[df["date"].between(start, end)]
+    )
+
+    # Dashboard header
+    st.title(
+        f"Nutrition dashboard — {st.session_state.username}"
+    )
+
+    st.caption(
+        f"{start:%a %d %b %Y} – "
+        f"{end:%a %d %b %Y} · {period}"
+    )
 
     # KPI cards
-
-    c1, c2, c3, c4, c5 = st.columns(5)
-
-    c1.metric(
-        "Calories",
-        f"{filtered['calories_kcal'].sum():,.1f} kcal"
+    total = (
+        0 if filtered.empty
+        else filtered["calories_kcal"].sum()
     )
 
-    c2.metric(
-        "Protein",
-        f"{filtered['protein_g'].sum():,.1f} g"
+    days = (
+        0 if filtered.empty
+        else filtered["date"].nunique()
     )
 
-    c3.metric(
-        "Carbohydrates",
-        f"{filtered['carbohydrates_g'].sum():,.1f} g"
+    average = total / days if days else 0
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric("Total calories (kcal)", f"{total:,.1f}")
+
+    col2.metric(
+        "Average per day (kcal)",
+        f"{average:,.1f}"
     )
 
-    c4.metric(
-        "Fat",
-        f"{filtered['fat_g'].sum():,.1f} g"
+    col3.metric("Days logged", days)
+
+    col4.metric("Total entries", len(filtered))
+
+    st.caption(
+        "Daily average is calculated over days with logged entries."
     )
 
-    c5.metric(
-        "Fibre",
-        f"{filtered['fibre_g'].sum():,.1f} g"
-    )
-
+    # Empty dashboard
     if filtered.empty:
-        st.info("No meals recorded for this period.")
+        if df.empty:
+            with tempfile.TemporaryDirectory() as folder:
+                path = write_dashboard(
+                    [],
+                    st.session_state.username,
+                    Path(folder) / "empty.png"
+                )
+                st.image(path.read_bytes(), width="stretch")
+        else:
+            st.info("No meals recorded for this period. Try a longer period.")
+
         return
 
-    st.divider()
+    # Shared chart styling
+    def style(fig, height=350):
+        fig.update_layout(
+            template="plotly_white",
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            height=height,
+            font=dict(color="#142C46", size=14),
+            title_font=dict(size=19, color="#142C46"),
+            margin=dict(l=20, r=30, t=55, b=35),
+            showlegend=False
+        )
 
-    # Interactive charts
+        fig.update_xaxes(
+            gridcolor="#E5EBF0",
+            automargin=True
+        )
+
+        fig.update_yaxes(
+            gridcolor="#E5EBF0",
+            automargin=True
+        )
+
+        return fig
+
+    # Calories per day
+    daily = filtered.groupby("date")["calories_kcal"].sum()
+
+    dates = pd.date_range(start, end, freq="D")
+
+    daily.index = pd.to_datetime(daily.index)
+
+    daily = daily.reindex(dates, fill_value=0)
+
+    labels = dates.strftime("%a %d %b %Y")
+
+    fig = px.bar(
+        x=labels,
+        y=daily.values,
+        title="Calories per day",
+        labels={
+            "x": "Date",
+            "y": "Calories (kcal)"
+        }
+    )
+
+    many = len(daily) > 31
+    few = len(daily) < 7
+    peak = int(daily.values.argmax())
+    step = max(1, len(daily) // 12) if many else 1
+
+    fig.update_traces(
+        marker_color=[
+            "#E58A32" if v == daily.max() and v > 0 else "#008C95"
+            for v in daily
+        ],
+        text=[
+            f"{v:,.1f}" if v > 0 and (not many or i == peak) else ""
+            for i, v in enumerate(daily)
+        ],
+        textposition="outside",
+        cliponaxis=False,
+        textangle=-90 if len(daily) > 14 else 0,
+        width=0.5 if few else None
+    )
+
+    fig.update_xaxes(
+        type="category",
+        tickangle=-60 if (len(daily) > 14 and not many) else -30,
+        tickmode="array",
+        tickvals=list(labels)[::step],
+        ticktext=list(dates.strftime("%a %d %b"))[::step],
+        **(
+            {"range": [-0.5 - (7 - len(daily)) / 2, len(daily) - 0.5 + (7 - len(daily)) / 2]}
+            if few else {}
+        )
+    )
+
+    fig.update_yaxes(
+        range=[0, max(1, daily.max() * 1.35)]
+    )
+
+    st.plotly_chart(
+        style(fig, 470),
+        width="stretch"
+    )
 
     left, right = st.columns(2)
 
+    # Nutrient totals
     with left:
+        names = [
+            "Protein",
+            "Carbohydrates",
+            "Fat",
+            "Fibre"
+        ]
 
-        daily = filtered.groupby(
-            "date", as_index=False
-        )["calories_kcal"].sum()
+        values = filtered[
+            [
+                "protein_g",
+                "carbohydrates_g",
+                "fat_g",
+                "fibre_g"
+            ]
+        ].sum().values
 
         fig = px.bar(
-            daily,
-            x="date",
-            y="calories_kcal",
-            title="Daily Calorie Intake",
+            x=values,
+            y=names,
+            orientation="h",
+            title="Nutrient totals",
             labels={
-                "date": "Date",
-                "calories_kcal": "Calories (kcal)"
-            },
-            color_discrete_sequence=["#2EAD68"]
+                "x": "Total (g)",
+                "y": "Nutrient"
+            }
         )
 
-        st.plotly_chart(
-            fig, use_container_width=True
-        )
-
-    with right:
-
-        macros = pd.DataFrame({
-            "Nutrient": [
-                "Protein",
-                "Carbohydrates",
-                "Fat"
+        fig.update_traces(
+            marker_color=[
+                "#008C95",
+                "#367BC3",
+                "#E58A32",
+                "#142C46"
             ],
-            "Energy": [
-                filtered["protein_g"].sum() * 4,
-                filtered["carbohydrates_g"].sum() * 4,
-                filtered["fat_g"].sum() * 9
-            ]
-        })
+            text=[f"{v:,.1f} g" for v in values],
+            textposition="outside",
+            cliponaxis=False
+        )
 
-        fig = px.pie(
-            macros,
-            names="Nutrient",
-            values="Energy",
-            hole=0.55,
-            title="Estimated Macro Energy Distribution",
-            color_discrete_sequence=[
-                "#3498DB",
-                "#F4B942",
-                "#9B59B6"
-            ]
+        fig.update_xaxes(
+            range=[0, max(1, max(values) * 1.4)]
         )
 
         st.plotly_chart(
-            fig, use_container_width=True
+            style(fig),
+            width="stretch"
         )
 
     # Top foods
+    with right:
+        top = (
+            filtered.groupby("food_name")["calories_kcal"]
+            .sum()
+            .nlargest(5)
+            .sort_values()
+        )
 
-    top = filtered.groupby(
-        "food_name", as_index=False
-    )["calories_kcal"].sum()
+        fig = px.bar(
+            x=top.values,
+            y=[
+                "<br>".join(textwrap.wrap(str(n), 24))
+                for n in top.index
+            ],
+            orientation="h",
+            title="Top foods by calories",
+            labels={
+                "x": "Calories (kcal)",
+                "y": "Food"
+            }
+        )
 
-    top = top.nlargest(10, "calories_kcal")
+        fig.update_traces(
+            marker_color="#367BC3",
+            text=[f"{v:,.1f}" for v in top],
+            textposition="outside",
+            cliponaxis=False
+        )
 
-    fig = px.bar(
-        top,
-        x="calories_kcal",
-        y="food_name",
-        orientation="h",
-        title="Top Foods by Calories",
-        labels={
-            "food_name": "Food",
-            "calories_kcal": "Calories (kcal)"
-        },
-        color_discrete_sequence=["#2EAD68"]
-    )
+        fig.update_xaxes(
+            range=[0, max(1, top.max() * 1.4)]
+        )
 
-    fig.update_layout(
-        yaxis={"categoryorder": "total ascending"}
-    )
-
-    st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(
+            style(fig, 400),
+            width="stretch"
+        )
 
 
 # ---------------- MEAL HISTORY ----------------
