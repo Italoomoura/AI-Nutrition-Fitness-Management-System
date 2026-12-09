@@ -1,4 +1,3 @@
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -41,8 +40,6 @@ st.markdown("""
 }
 </style>
 """, unsafe_allow_html=True)
-
-
 
 # ---------------- AUTHENTICATION ----------------
 
@@ -247,8 +244,8 @@ def overview():
     col1.metric("Total calories (kcal)", f"{total:,.1f}")
 
     col2.metric(
-    "Average per day (kcal)",
-    f"{average:,.1f}"
+        "Average per day (kcal)",
+        f"{average:,.1f}"
     )
 
     col3.metric("Days logged", days)
@@ -261,14 +258,16 @@ def overview():
 
     # Empty dashboard
     if filtered.empty:
-        with tempfile.TemporaryDirectory() as folder:
-            path = write_dashboard(
-                [],
-                st.session_state.username,
-                Path(folder) / "empty.png"
-            )
-
-            st.image(path.read_bytes(), width="stretch")
+        if df.empty:
+            with tempfile.TemporaryDirectory() as folder:
+                path = write_dashboard(
+                    [],
+                    st.session_state.username,
+                    Path(folder) / "empty.png"
+                )
+                st.image(path.read_bytes(), width="stretch")
+        else:
+            st.info("No meals recorded for this period. Try a longer period.")
 
         return
 
@@ -318,25 +317,36 @@ def overview():
         }
     )
 
+    many = len(daily) > 31
+    few = len(daily) < 7
+    peak = int(daily.values.argmax())
+    step = max(1, len(daily) // 12) if many else 1
+
     fig.update_traces(
         marker_color=[
-            "#E58A32"
-            if v == daily.max() and v > 0
-            else "#008C95"
+            "#E58A32" if v == daily.max() and v > 0 else "#008C95"
             for v in daily
         ],
-        text=[f"{v:,.1f}" if v > 0 else "" for v in daily],
+        text=[
+            f"{v:,.1f}" if v > 0 and (not many or i == peak) else ""
+            for i, v in enumerate(daily)
+        ],
         textposition="outside",
         cliponaxis=False,
-        textangle=-90 if len(daily) > 14 else 0
+        textangle=-90 if len(daily) > 14 else 0,
+        width=0.5 if few else None
     )
 
     fig.update_xaxes(
         type="category",
-        tickangle=-60 if len(daily) > 14 else -30,
+        tickangle=-60 if (len(daily) > 14 and not many) else -30,
         tickmode="array",
-        tickvals=list(labels),
-        ticktext=list(dates.strftime("%a %d %b"))
+        tickvals=list(labels)[::step],
+        ticktext=list(dates.strftime("%a %d %b"))[::step],
+        **(
+            {"range": [-0.5 - (7 - len(daily)) / 2, len(daily) - 0.5 + (7 - len(daily)) / 2]}
+            if few else {}
+        )
     )
 
     fig.update_yaxes(

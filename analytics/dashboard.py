@@ -249,35 +249,43 @@ def write_dashboard(entries, username, path=None):
             for value in daily.values
         ]
 
+        many = len(daily) > 31          # long periods: fewer labels so nothing overlaps
+        few = len(daily) < 7            # short periods: see "minor 1"
+
         bars = ax1.bar(
             positions,
             daily.values,
             color=colours,
-            width=0.65
+            width=0.5 if few else 0.65
         )
 
         style_axis(ax1, "Calories per day")
 
         ax1.set_ylabel("Calories (kcal)")
-        ax1.set_xticks(positions)
+
+        step = max(1, len(daily) // 12) if many else 1
+        ax1.set_xticks(positions[::step])
 
         ax1.set_xticklabels(
-            dates,
-            rotation=60 if len(daily) > 14 else 30,
+            dates[::step],
+            rotation=30 if (many or len(daily) <= 14) else 60,
             ha="right",
             fontsize=8
         )
 
-        ax1.set_ylim(
-            0,
-            max(1, daily.max() * 1.40)
-        )
+        if few:
+            pad = (7 - len(daily)) / 2
+            ax1.set_xlim(-0.5 - pad, len(daily) - 0.5 + pad)
+
+        ax1.set_ylim(0, max(1, daily.max() * 1.40))
+
+        peak = int(daily.values.argmax())
 
         ax1.bar_label(
             bars,
             labels=[
-                f"{v:,.1f}"
-                for v in daily.values
+                f"{v:,.1f}" if (not many or i == peak) else ""
+                for i, v in enumerate(daily.values)
             ],
             padding=3,
             fontsize=8 if len(daily) > 14 else 10,
