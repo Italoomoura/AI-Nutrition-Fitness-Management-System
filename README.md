@@ -107,7 +107,7 @@ The following commands are available after logging in:
 | `/profile` | Update age, height, weight and activity level |
 | `/goal` | Set a goal: lose weight, gain muscle or maintain weight |
 | `/history` | View recent meal entries |
-| `/dashboard` | Generate or update the dashboard |
+| `/dashboard` | Write the dashboard image and print the key facts: `/dashboard 7` (default), `/dashboard 30` or `/dashboard all` |
 | `/logout` | Log out of the application |
 | `/help` | Display available commands |
 
@@ -261,7 +261,7 @@ output/                  generated dashboards (not committed)
 
 ## Commands after login
 `/profile` update age, height, weight, activity level - `/goal` lose weight, gain muscle or maintain -
-`/history` latest entries - `/dashboard` rewrite the dashboard - `/logout` - `/help`.
+`/history` latest entries - `/dashboard 7`, `/dashboard 30` or `/dashboard all` rewrite the dashboard and print the key facts - `/logout` - `/help`.
 Anything else is treated as a meal description.
 
 ## Tests
