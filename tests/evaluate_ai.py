@@ -144,7 +144,7 @@ def load_cases(path):
 
 
 def build_report(*, cases_total, passed, failures, api_errors, evaluated, schema_valid, category_stats,
-                 input_tokens, output_tokens, scope):
+                 input_tokens, output_tokens, task_stats, scope):
     accuracy = passed / evaluated * 100 if evaluated else 0
     schema_rate = schema_valid / evaluated * 100 if evaluated else 0
     lines = [
@@ -181,6 +181,35 @@ def build_report(*, cases_total, passed, failures, api_errors, evaluated, schema
         f"- Total input tokens: {input_tokens}",
         f"- Total output tokens: {output_tokens}",
     ]
+
+    lines += ["", "## Results by task", ""]
+
+    for task, stats in task_stats.items():
+        task_accuracy = (
+            stats["passed"] / stats["total"] * 100
+            if stats["total"] else 0
+        )
+
+        avg_input = (
+            stats["input_tokens"] / stats["total"]
+            if stats["total"] else 0
+        )
+
+        avg_output = (
+            stats["output_tokens"] / stats["total"]
+            if stats["total"] else 0
+        )
+
+        lines += [
+            f"### {task}",
+            f"- Passed: {stats['passed']}/{stats['total']}",
+            f"- Accuracy: {task_accuracy:.2f}%",
+            f"- Average input tokens: {avg_input:.2f}",
+            f"- Average output tokens: {avg_output:.2f}",
+            f"- Total input tokens: {stats['input_tokens']}",
+            f"- Total output tokens: {stats['output_tokens']}",
+            "",
+        ]
     if api_errors:
         lines += ["", f"**INCOMPLETE RUN: {len(api_errors)} case(s) were not evaluated because of API errors. Run it again.**"]
     lines += ["", "## Accuracy by category", ""]
@@ -232,6 +261,19 @@ def main(argv=None):
     passed = schema_valid = input_tokens = output_tokens = evaluated = 0
     failures, api_errors, category_stats = [], [], {}
 
+    task_stats = {
+        "Food": {"passed": 0, "total": 0, "input_tokens": 0, "output_tokens": 0},
+        "Exercise": {"passed": 0, "total": 0, "input_tokens": 0, "output_tokens": 0},
+        "Mixed": {"passed": 0, "total": 0, "input_tokens": 0, "output_tokens": 0},
+    }
+
+    def get_task_group(case):
+        if case["category"] == "EXERCISE":
+            return "Exercise"
+        if case["category"] == "MIXED_INPUT":
+            return "Mixed"
+        return "Food"
+
     def count(category, ok):
         stats = category_stats.setdefault(category, {"passed": 0, "total": 0})
         stats["total"] += 1
@@ -242,6 +284,12 @@ def main(argv=None):
                 "expected": case["expected_output"], "expected_exercises": case.get("expected_exercises", [])}
         try:
             raw_output, tokens_in, tokens_out = evaluate_with_gemini(case["user_input"])
+
+            task_group = get_task_group(case)
+            task_stats[task_group]["total"] += 1
+            task_stats[task_group]["input_tokens"] += tokens_in
+            task_stats[task_group]["output_tokens"] += tokens_out
+
             input_tokens += tokens_in
             output_tokens += tokens_out
             evaluated += 1
@@ -255,6 +303,10 @@ def main(argv=None):
             else:
                 ok = case_matches(case, foods, exercises)
                 passed += ok
+
+                if ok:
+                    task_stats[task_group]["passed"] += 1
+
                 count(case["category"], ok)
                 if not ok:
                     failures.append({**base, "actual": {"foods": foods, "exercises": exercises}, "raw_output": raw_output})
@@ -274,7 +326,8 @@ def main(argv=None):
     report = build_report(
         cases_total=len(cases), passed=passed, failures=failures, api_errors=api_errors, evaluated=evaluated,
         schema_valid=schema_valid, category_stats=category_stats, input_tokens=input_tokens,
-        output_tokens=output_tokens, scope="edge cases only" if args.edge_only else "synthetic set + edge cases",
+        output_tokens=output_tokens, task_stats=task_stats,
+        scope="edge cases only" if args.edge_only else "synthetic set + edge cases",
     )
     if args.limit is None:
         target = EDGE_REPORT if args.edge_only else FULL_REPORT

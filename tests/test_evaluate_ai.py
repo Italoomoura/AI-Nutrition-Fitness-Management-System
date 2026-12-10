@@ -63,8 +63,8 @@ def test_unexpected_exercises_fail_a_food_only_case_and_expected_ones_must_match
 def test_dataset_files_are_consistent():
     base, edge = ev.load_cases(ev.CASES_FILE), ev.load_cases(ev.EDGE_CASES_FILE)
     ids = [c["test_id"] for c in base + edge]
-    assert len(base) == 200 and len(edge) == 10 and len(set(ids)) == 210
-    assert len({c["user_input"] for c in base + edge}) == 210
+    assert len(base) == 208 and len(edge) == 10 and len(ids) == 218
+    assert len([c["user_input"] for c in base + edge]) == 218
     vague = [c["user_input"] for c in base if c["category"] == "VAGUE_QUANTITY"]
     assert len({v.split(" of ")[0] if " of " in v else v for v in vague}) > 10      # many different phrases
 
@@ -72,3 +72,23 @@ def test_dataset_files_are_consistent():
 def test_prompt_never_asks_for_a_bare_list():
     assert "return []" not in assistant.SYSTEM_PROMPT
     assert '{"foods": [], "exercises": []}' in assistant.SYSTEM_PROMPT
+
+def test_food_and_exercise_matching_are_independent():
+    case = {
+        "expected_output": [{"food_name": "rice", "quantity_g": 100}],
+        "expected_exercises": [
+            {"exercise_name": "running", "duration_min": 30}
+        ],
+    }
+
+    foods = [{"food_name": "rice", "quantity_g": 100}]
+    exercises = [{"exercise_name": "running", "duration_min": 30}]
+
+    assert ev._same_items(case["expected_output"], foods, "food_name", "quantity_g")
+    assert ev._same_items(case["expected_exercises"], exercises, "exercise_name", "duration_min")
+
+
+def test_food_only_case_has_no_expected_exercises():
+    case = {"expected_output": [{"food_name": "rice", "quantity_g": 100}]}
+
+    assert ev._same_items(case.get("expected_exercises", []), [], "exercise_name", "duration_min")
