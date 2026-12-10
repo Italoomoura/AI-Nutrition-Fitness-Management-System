@@ -242,6 +242,21 @@ def get_exercises(conn, user_id, limit=50):
     ).fetchall()
 
 
+def get_exercises_for_dashboard(conn, user_id):
+    """Return all exercise records for the user's dashboard."""
+    return conn.execute(
+        """SELECT e.performed_at,
+                  e.duration_min,
+                  e.calories_burned_kcal,
+                  i.exercise_name
+           FROM integration_exercises e
+           JOIN integration_exercise_items i USING (exercise_id)
+           WHERE e.user_id = %s
+           ORDER BY e.performed_at, e.entry_id""",
+        (user_id,),
+    ).fetchall()
+
+
 if __name__ == "__main__":
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else DATASET_PATH
     with psycopg.connect(config.DATABASE_URL) as connection:

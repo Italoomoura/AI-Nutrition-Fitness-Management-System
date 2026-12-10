@@ -1,11 +1,17 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 
 from assistant import assistant
 from nutrition.etl import match_food, calculate_nutrients
 from database import db
-from analytics.dashboard import write_dashboard
+from analytics.dashboard import (
+    write_dashboard,
+    build_exercise_frame,
+    build_daily_balance,
+    build_exercise_by_type,
+)
 import tempfile
 from pathlib import Path
 import textwrap
@@ -69,7 +75,7 @@ def authentication():
 
                 submitted = st.form_submit_button(
                     "Login",
-                    use_container_width=True
+                    width="stretch"
                 )
 
             if submitted:
@@ -112,7 +118,7 @@ def authentication():
 
                 register = st.form_submit_button(
                     "Create Account",
-                    use_container_width=True
+                    width="stretch"
                 )
 
             if register:
@@ -184,10 +190,218 @@ def load_user_data():
     return df
 
 
+def load_exercise_data():
+    """Load exercise records for the logged-in user."""
+    with db.connect() as conn:
+        entries = db.get_exercises_for_dashboard(
+            conn,
+            st.session_state.user_id
+        )
+
+    return build_exercise_frame(entries)
+
+
+def render_exercise_balance(meals, exercises, start, end):
+    """Display food intake and estimated exercise expenditure."""
+
+    st.divider()
+    st.subheader("Food & Exercise Balance")
+
+    daily = build_daily_balance(
+        meals, exercises, start, end
+    )
+
+    total_burned = daily["calories_burned"].sum()
+    total_minutes = daily["exercise_minutes"].sum()
+
+    # Exercise KPI cards
+    col1, col2 = st.columns(2)
+
+    col1.metric(
+        "Calories burned (estimated)",
+        f"{total_burned:,.2f} kcal"
+    )
+
+    col2.metric(
+        "Total exercise minutes",
+        f"{total_minutes:,.2f} min"
+    )
+
+    # Daily calorie balance chart
+    chart_dates = pd.to_datetime(daily["date"])
+
+    fig = go.Figure()
+
+    fig.add_trace(
+        go.Bar(
+            x=chart_dates,
+            y=daily["calories_eaten"],
+            name="Calories eaten",
+            marker_color="#008C95",
+            hovertemplate="%{y:,.2f} kcal<extra></extra>"
+        )
+    )
+
+    fig.add_trace(
+        go.Bar(
+            x=chart_dates,
+            y=daily["calories_burned"],
+            name="Calories burned (estimated)",
+            marker_color="#E58A32",
+            hovertemplate="%{y:,.2f} kcal<extra></extra>"
+        )
+    )
+
+    fig.add_trace(
+        go.Scatter(
+            x=chart_dates,
+            y=daily["net_calories"],
+            name="Net calories",
+            mode="lines+markers",
+            line=dict(
+                color="#367BC3",
+                width=3
+            ),
+            marker=dict(size=7),
+            hovertemplate="%{y:,.2f} kcal<extra></extra>"
+        )
+    )
+
+    fig.update_layout(
+        title="Daily calorie balance",
+        template="plotly_white",
+        paper_bgcolor="#FFFFFF",
+        plot_bgcolor="#FFFFFF",
+        barmode="group",
+        height=420,
+        font=dict(
+            color="#142C46",
+            size=13
+        ),
+        margin=dict(
+            l=20, r=30, t=80, b=40
+        ),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="left",
+            x=0
+        ),
+        hovermode="x unified",
+        showlegend=True
+    )
+
+    fig.update_xaxes(
+        title_text="Date",
+        type="date",
+        tickformat="%d %b",
+        nticks=min(12, max(1, len(daily))),
+        automargin=True
+    )
+
+    fig.update_yaxes(
+        title_text="Calories (kcal)",
+        gridcolor="#E5EBF0",
+        zeroline=True,
+        zerolinecolor="#64748B",
+        rangemode="tozero",
+        automargin=True
+    )
+
+    if len(daily) == 1:
+        day = chart_dates.iloc[0]
+
+        fig.update_xaxes(
+            range=[
+                day - pd.Timedelta(days=1),
+                day + pd.Timedelta(days=1)
+            ],
+            tickvals=[day]
+        )
+
+    st.plotly_chart(
+        fig,
+        width="stretch"
+    )
+
+    st.caption(
+        "Burned calories are estimates based on recorded "
+        "exercise, duration and body weight. Net calories "
+        "equal calories eaten minus estimated exercise "
+        "calories burned, not total daily energy balance."
+    )
+
+    # Exercise by type
+    st.markdown("#### Exercise by type")
+
+    if exercises.empty:
+        st.info(
+            "No exercise recorded for this period. "
+            "Estimated calories burned and exercise "
+            "minutes are shown as zero."
+        )
+    else:
+        by_type = build_exercise_by_type(exercises)
+
+        type_fig = px.bar(
+            by_type,
+            x="duration_min",
+            y="exercise_name",
+            orientation="h",
+            text="duration_min",
+            labels={
+                "duration_min": "Total minutes",
+                "exercise_name": "Exercise"
+            },
+            color_discrete_sequence=["#367BC3"]
+        )
+
+        type_fig.update_traces(
+            texttemplate="%{x:,.2f} min",
+            textposition="outside",
+            cliponaxis=False
+        )
+
+        type_fig.update_layout(
+            template="plotly_white",
+            paper_bgcolor="#FFFFFF",
+            plot_bgcolor="#FFFFFF",
+            height=max(250, 45 * len(by_type) + 100),
+            font=dict(
+                color="#142C46",
+                size=13
+            ),
+            margin=dict(
+                l=20, r=60, t=20, b=40
+            ),
+            showlegend=False
+        )
+
+        type_fig.update_yaxes(
+            autorange="reversed",
+            automargin=True,
+            title_text=""
+        )
+
+        type_fig.update_xaxes(
+            gridcolor="#E5EBF0",
+            range=[
+                0,
+                max(1, by_type["duration_min"].max() * 1.3)
+            ]
+        )
+
+        st.plotly_chart(
+            type_fig,
+            width="stretch"
+        )
+
 # ---------------- DASHBOARD ----------------
 
 def overview():
     df = load_user_data()
+    exercises = load_exercise_data()
 
     today = pd.Timestamp.now(tz="Europe/Berlin").date()
 
@@ -207,14 +421,28 @@ def overview():
 
     end = today
 
-    if period == "All time" and not df.empty:
-        start = df["date"].min()
-        end = df["date"].max()
+
+    if period == "All time":
+        available_dates = []
+
+        if not df.empty:
+            available_dates.extend(df["date"].tolist())
+
+        if not exercises.empty:
+            available_dates.extend(exercises["date"].tolist())
+
+        if available_dates:
+            start = min(available_dates)
+            end = max(available_dates)
 
     filtered = (
         df if df.empty
         else df[df["date"].between(start, end)]
     )
+
+    filtered_exercises = exercises[
+        exercises["date"].between(start, end)
+    ].copy()
 
     # Dashboard header
     st.title(
@@ -254,6 +482,13 @@ def overview():
 
     st.caption(
         "Daily average is calculated over days with logged entries."
+    )
+
+    render_exercise_balance(
+        filtered,
+        filtered_exercises,
+        start,
+        end
     )
 
     # Empty dashboard
@@ -476,7 +711,7 @@ def meal_history():
 
     st.dataframe(
         filtered,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -515,7 +750,7 @@ def food_database():
 
     st.dataframe(
         filtered,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -588,7 +823,7 @@ def ai_meal():
                         **{k: float(v) for k,v in nutrients.items()}})
     if preview:
         st.subheader("Nutrition preview")
-        st.dataframe(pd.DataFrame(preview), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(preview), hide_index=True, width="stretch")
         st.metric("Estimated calories", f"{sum(r['calories_kcal'] for r in preview):.2f} kcal")
         st.caption("Final nutrition values are calculated by PostgreSQL when saved.")
     left, right = st.columns(2)
@@ -684,7 +919,7 @@ def main():
         st.divider()
 
         if st.button(
-            "Logout", use_container_width=True
+            "Logout", width="stretch"
         ):
             st.session_state.clear()
             st.rerun()
