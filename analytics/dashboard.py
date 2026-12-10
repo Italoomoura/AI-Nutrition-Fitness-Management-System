@@ -12,6 +12,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 import config
+from analytics import stats
 
 
 # Dashboard colour palette
@@ -127,13 +128,41 @@ def draw_kpi(ax, label, value, colour):
     )
 
 
-def write_dashboard(entries, username, path=None):
-    """Write the dashboard PNG and return its path."""
+def summary_lines(entries, days=stats.DEFAULT_DAYS, today=None):
+    """The key facts of the period as text lines for the terminal (or one friendly message)."""
+    full = build_frame(entries)
+    df = stats.filter_period(full, days, today)
+    if df.empty:
+        return [stats.empty_period_message(days, not full.empty)]
+    start, end = stats.period_bounds(df, days, today)
+    return [f"Key facts ({stats.period_label(days)}):"] + [f"  - {fact}" for fact in stats.key_facts(df, start, end)]
+
+
+def draw_facts(ax, facts):
+    """White box with the facts in two columns (read left to right, then down)."""
+    ax.set_facecolor(WHITE)
+    ax.set_xticks([])
+    ax.set_yticks([])
+
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+
+    ax.text(0.015, 0.84, "Key facts", transform=ax.transAxes, fontsize=11,
+            fontweight="bold", color=NAVY, va="center")
+
+    slots = [(0.015, 0.50), (0.515, 0.50), (0.015, 0.16), (0.515, 0.16)]
+    for (x, y), fact in zip(slots, facts):
+        ax.text(x, y, fact, transform=ax.transAxes, fontsize=11, color=NAVY, va="center")
+
+
+def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today=None):
+    """Write the dashboard PNG for the last `days` days (None = all time) and return its path."""
 
     path = Path(path or dashboard_path(username))
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    df = build_frame(entries)
+    full = build_frame(entries)
+    df = stats.filter_period(full, days, today)
 
     # Professional 16:9 layout
     fig = plt.figure(
@@ -143,17 +172,24 @@ def write_dashboard(entries, username, path=None):
 
     fig.text(
         0.05, 0.95,
-        f"Nutrition dashboard - {username}",
+        f"Nutrition dashboard - {username}  |  {stats.period_label(days)}",
         fontsize=24,
         fontweight="bold",
         color=NAVY
     )
 
-    # Empty dashboard
+    # Empty dashboard (no meals at all, or none in the chosen period)
     if df.empty:
+        if full.empty:
+            headline = "No meals recorded yet"
+            detail = "Log your first meal to see your nutrition overview."
+        else:
+            headline = f"No meals recorded in this period ({stats.period_label(days)})"
+            detail = "Try a longer period: /dashboard 30 or /dashboard all."
+
         fig.text(
             0.5, 0.53,
-            "No meals recorded yet",
+            headline,
             ha="center",
             va="center",
             fontsize=24,
@@ -163,7 +199,7 @@ def write_dashboard(entries, username, path=None):
 
         fig.text(
             0.5, 0.46,
-            "Log your first meal to see your nutrition overview.",
+            detail,
             ha="center",
             va="center",
             fontsize=13,
@@ -171,8 +207,7 @@ def write_dashboard(entries, username, path=None):
         )
 
     else:
-        start = df["day"].min()
-        end = df["day"].max()
+        start, end = stats.period_bounds(df, days, today)
 
         fig.text(
             0.05, 0.91,
@@ -181,15 +216,26 @@ def write_dashboard(entries, username, path=None):
             color=MUTED
         )
 
-        # Dashboard grid
-        gs = fig.add_gridspec(
-            3, 4,
-            height_ratios=[0.8, 2.2, 2.0],
+        # Dashboard grid: cards and key facts on top, charts below (two grids so the gaps can differ)
+        top_grid = fig.add_gridspec(
+            2, 4,
+            height_ratios=[0.9, 1.0],
             left=0.07,
             right=0.95,
             top=0.86,
+            bottom=0.61,
+            hspace=0.35,
+            wspace=0.45
+        )
+
+        chart_grid = fig.add_gridspec(
+            2, 4,
+            height_ratios=[2.0, 2.3],
+            left=0.07,
+            right=0.95,
+            top=0.55,
             bottom=0.09,
-            hspace=0.75,
+            hspace=0.8,
             wspace=0.45
         )
 
@@ -228,11 +274,17 @@ def write_dashboard(entries, username, path=None):
         ]
 
         for i, (label, value, colour) in enumerate(kpis):
-            ax = fig.add_subplot(gs[0, i])
+            ax = fig.add_subplot(top_grid[0, i])
             draw_kpi(ax, label, value, colour)
 
+        # Key facts: a text box with the numbers of this period (same text as the terminal)
+        draw_facts(
+            fig.add_subplot(top_grid[1, :]),
+            stats.key_facts(df, start, end)
+        )
+
         # Chart 1: Calories per day
-        ax1 = fig.add_subplot(gs[1, :])
+        ax1 = fig.add_subplot(chart_grid[0, :])
 
         daily = df.groupby("day")["calories_kcal"].sum()
 
@@ -294,7 +346,7 @@ def write_dashboard(entries, username, path=None):
         )
 
         # Chart 2: Nutrient totals
-        ax2 = fig.add_subplot(gs[2, :2])
+        ax2 = fig.add_subplot(chart_grid[1, :2])
 
         totals = df[NUTRIENTS].sum()
 
@@ -331,7 +383,7 @@ def write_dashboard(entries, username, path=None):
         )
 
         # Chart 3: Top foods by calories
-        ax3 = fig.add_subplot(gs[2, 2:])
+        ax3 = fig.add_subplot(chart_grid[1, 2:])
 
         top = (
             df.groupby("food_name")["calories_kcal"]
