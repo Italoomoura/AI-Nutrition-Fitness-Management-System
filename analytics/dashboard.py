@@ -66,6 +66,83 @@ def build_frame(entries):
     return df
 
 
+def build_exercise_frame(entries):
+    """Convert exercise records into a dashboard-ready DataFrame."""
+    columns = [
+        "performed_at",
+        "exercise_name",
+        "duration_min",
+        "calories_burned_kcal",
+    ]
+
+    df = pd.DataFrame(entries, columns=columns)
+
+    for col in ["duration_min", "calories_burned_kcal"]:
+        df[col] = pd.to_numeric(df[col])
+
+    df["performed_at"] = (
+        pd.to_datetime(df["performed_at"], utc=True)
+        .dt.tz_convert("Europe/Berlin")
+    )
+
+    df["date"] = df["performed_at"].dt.date
+
+    return df
+
+
+def build_daily_balance(meals, exercises, start, end):
+    """Aggregate daily food intake and estimated exercise expenditure."""
+    dates = pd.date_range(start=start, end=end, freq="D").date
+
+    daily = pd.DataFrame(index=pd.Index(dates, name="date"))
+
+    if meals.empty:
+        daily["calories_eaten"] = 0.0
+    else:
+        daily["calories_eaten"] = (
+            meals.groupby("date")["calories_kcal"]
+            .sum()
+            .reindex(dates, fill_value=0)
+        )
+
+    if exercises.empty:
+        daily["calories_burned"] = 0.0
+        daily["exercise_minutes"] = 0.0
+    else:
+        daily["calories_burned"] = (
+            exercises.groupby("date")["calories_burned_kcal"]
+            .sum()
+            .reindex(dates, fill_value=0)
+        )
+
+        daily["exercise_minutes"] = (
+            exercises.groupby("date")["duration_min"]
+            .sum()
+            .reindex(dates, fill_value=0)
+        )
+
+    daily["net_calories"] = (
+        daily["calories_eaten"] - daily["calories_burned"]
+    )
+
+    return daily.reset_index()
+
+
+def build_exercise_by_type(exercises):
+    """Return total exercise minutes grouped by exercise name."""
+    if exercises.empty:
+        return pd.DataFrame(
+            columns=["exercise_name", "duration_min"]
+        )
+
+    return (
+        exercises.groupby("exercise_name", as_index=False)
+        ["duration_min"]
+        .sum()
+        .sort_values("duration_min", ascending=False)
+        .reset_index(drop=True)
+    )
+
 def style_axis(ax, title, grid_axis="y"):
     ax.set_facecolor(WHITE)
 
