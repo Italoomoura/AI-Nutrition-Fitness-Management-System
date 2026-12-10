@@ -13,6 +13,7 @@ import pandas as pd
 
 import config
 from analytics import stats
+from nutrition import targets
 
 
 # Dashboard colour palette
@@ -101,7 +102,7 @@ def style_axis(ax, title, grid_axis="y"):
     ax.yaxis.label.set_color(NAVY)
 
 
-def draw_kpi(ax, label, value, colour):
+def draw_kpi(ax, label, value, colour, note=None, size=21):
     ax.set_facecolor(WHITE)
 
     ax.set_xticks([])
@@ -111,20 +112,66 @@ def draw_kpi(ax, label, value, colour):
         spine.set_visible(False)
 
     ax.text(
-        0.06, 0.73,
+        0.06, 0.76 if note else 0.73,
         label,
         transform=ax.transAxes,
-        fontsize=11,
+        fontsize=10 if note else 11,
         color=MUTED
     )
 
     ax.text(
-        0.06, 0.28,
+        0.06, 0.40 if note else 0.28,
         value,
         transform=ax.transAxes,
-        fontsize=21,
+        fontsize=size,
         fontweight="bold",
         color=colour
+    )
+
+    if note:
+        ax.text(
+            0.06, 0.10,
+            note,
+            transform=ax.transAxes,
+            fontsize=9,
+            color=MUTED
+        )
+
+
+def draw_macro_donut(ax, split):
+    """Doughnut with the share of calories from protein, carbohydrates and fat."""
+    ax.set_facecolor(WHITE)
+    style_axis(ax, "Macro split (% of calories)")
+    ax.grid(False)
+    ax.set_xticks([])
+    ax.set_yticks([])
+
+    if split is None:
+        ax.text(0.5, 0.5, "No macro data", transform=ax.transAxes, ha="center", va="center", color=MUTED)
+        return
+
+    names = ["Protein", "Carbohydrates", "Fat"]
+    keys = ["protein_g", "carbohydrates_g", "fat_g"]
+    values = [split["kcal"][k] for k in keys]
+    wedges, _ = ax.pie(
+        values,
+        colors=[TEAL, BLUE, ORANGE],
+        startangle=90,
+        counterclock=False,
+        wedgeprops=dict(width=0.38, edgecolor=WHITE, linewidth=2),
+    )
+
+    ax.legend(
+        wedges,
+        [f"{n} {split['percent'][k]:.1f}%" for n, k in zip(names, keys)],
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.0),
+        ncol=3,
+        frameon=False,
+        fontsize=9,
+        labelcolor=NAVY,
+        handlelength=1.2,
+        columnspacing=1.2,
     )
 
 
@@ -155,14 +202,20 @@ def draw_facts(ax, facts):
         ax.text(x, y, fact, transform=ax.transAxes, fontsize=11, color=NAVY, va="center")
 
 
-def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today=None):
-    """Write the dashboard PNG for the last `days` days (None = all time) and return its path."""
+def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today=None, profile=None):
+    """Write the dashboard PNG for the last `days` days (None = all time) and return its path.
+
+    `profile` (a user_profiles row) adds the calorie target and protein per kg. Without it, or with an
+    incomplete profile, those parts are hidden and the image says where to complete them.
+    """
 
     path = Path(path or dashboard_path(username))
     path.parent.mkdir(parents=True, exist_ok=True)
 
     full = build_frame(entries)
     df = stats.filter_period(full, days, today)
+    target = targets.calorie_target(profile)
+    weight = stats.valid_weight(profile.get("weight_kg")) if hasattr(profile, "get") else None
 
     # Professional 16:9 layout
     fig = plt.figure(
@@ -216,30 +269,29 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
             color=MUTED
         )
 
-        # Dashboard grid: cards and key facts on top, charts below (two grids so the gaps can differ)
-        top_grid = fig.add_gridspec(
-            2, 4,
-            height_ratios=[0.9, 1.0],
-            left=0.07,
-            right=0.95,
-            top=0.86,
-            bottom=0.61,
-            hspace=0.35,
-            wspace=0.45
-        )
+        if target is None:
+            fig.text(
+                0.95, 0.91,
+                stats.TARGET_HINT,
+                ha="right",
+                fontsize=12,
+                fontweight="bold",
+                color=ORANGE
+            )
 
+        # Dashboard grids: KPI cards, key facts, then charts (separate grids so the gaps can differ)
         chart_grid = fig.add_gridspec(
-            2, 4,
+            2, 6,
             height_ratios=[2.0, 2.3],
             left=0.07,
             right=0.95,
             top=0.55,
             bottom=0.09,
             hspace=0.8,
-            wspace=0.45
+            wspace=0.7
         )
 
-        # Four KPI cards
+        # KPI cards (the target and protein cards appear only when the profile allows them)
         total_calories = df["calories_kcal"].sum()
         days_logged = df["day"].nunique()
 
@@ -251,35 +303,56 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
         total_entries = len(df)
 
         kpis = [
-            (
-                "Total calories",
-                f"{total_calories:,.1f} kcal",
-                TEAL
-            ),
-            (
-                "Average / logged day",
-                f"{average_calories:,.1f} kcal",
-                BLUE
-            ),
-            (
-                "Days logged",
-                str(days_logged),
-                NAVY
-            ),
-            (
-                "Total entries",
-                str(total_entries),
-                ORANGE
-            )
+            ("Total calories", f"{total_calories:,.1f} kcal", TEAL, None),
+            ("Average / logged day", f"{average_calories:,.1f} kcal", BLUE, None),
         ]
 
-        for i, (label, value, colour) in enumerate(kpis):
-            ax = fig.add_subplot(top_grid[0, i])
-            draw_kpi(ax, label, value, colour)
+        if target is not None:
+            eaten, percent = stats.today_progress(full, target, today)
+            kpis.append((
+                "Today vs daily target",
+                f"{percent}%",
+                TEAL,
+                f"{eaten:,.1f} of {target:,} kcal"
+            ))
+
+        protein = stats.protein_per_kg(df, weight)
+
+        if protein is not None:
+            per_kg, grams = protein
+            kpis.append((
+                "Protein per kg / day",
+                f"{per_kg:.2f} g/kg",
+                BLUE,
+                f"{grams:,.1f} g/day at {weight:g} kg"
+            ))
+
+        kpis += [
+            ("Days logged", str(days_logged), NAVY, None),
+            ("Total entries", str(total_entries), ORANGE, None),
+        ]
+
+        kpi_grid = fig.add_gridspec(
+            1, len(kpis),
+            left=0.07,
+            right=0.95,
+            top=0.86,
+            bottom=0.76,
+            wspace=0.3 if len(kpis) > 4 else 0.45
+        )
+
+        for i, (label, value, colour, note) in enumerate(kpis):
+            draw_kpi(
+                fig.add_subplot(kpi_grid[0, i]),
+                label, value, colour, note,
+                size=21 if len(kpis) <= 4 else 17
+            )
 
         # Key facts: a text box with the numbers of this period (same text as the terminal)
+        facts_grid = fig.add_gridspec(1, 1, left=0.07, right=0.95, top=0.715, bottom=0.61)
+
         draw_facts(
-            fig.add_subplot(top_grid[1, :]),
+            fig.add_subplot(facts_grid[0, 0]),
             stats.key_facts(df, start, end)
         )
 
@@ -329,7 +402,27 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
             pad = (7 - len(daily)) / 2
             ax1.set_xlim(-0.5 - pad, len(daily) - 0.5 + pad)
 
-        ax1.set_ylim(0, max(1, daily.max() * 1.40))
+        ymax = max(1, daily.max() * 1.40)
+
+        if target is not None:
+            ymax = max(ymax, target * 1.2)
+            ax1.axhline(
+                target,
+                color=NAVY,
+                linestyle="--",
+                linewidth=1.4,
+                zorder=3,
+                label=f"Daily target {target:,} kcal ({targets.TARGET_LABEL})"
+            )
+            ax1.legend(
+                loc="lower right",
+                bbox_to_anchor=(1.0, 1.0),
+                frameon=False,
+                fontsize=9,
+                labelcolor=NAVY
+            )
+
+        ax1.set_ylim(0, ymax)
 
         peak = int(daily.values.argmax())
 
@@ -346,7 +439,7 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
         )
 
         # Chart 2: Nutrient totals
-        ax2 = fig.add_subplot(chart_grid[1, :2])
+        ax2 = fig.add_subplot(chart_grid[1, 0:2])
 
         totals = df[NUTRIENTS].sum()
 
@@ -382,8 +475,14 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
             color=NAVY
         )
 
-        # Chart 3: Top foods by calories
-        ax3 = fig.add_subplot(chart_grid[1, 2:])
+        # Chart 3: macro split doughnut
+        draw_macro_donut(
+            fig.add_subplot(chart_grid[1, 2:4]),
+            stats.macro_split(df)
+        )
+
+        # Chart 4: Top foods by calories
+        ax3 = fig.add_subplot(chart_grid[1, 4:6])
 
         top = (
             df.groupby("food_name")["calories_kcal"]

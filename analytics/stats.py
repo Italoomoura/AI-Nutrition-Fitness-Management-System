@@ -2,15 +2,19 @@
 
 Only facts that come from the data (no advice, no medical claims). The functions work on the
 DataFrame returned by dashboard.build_frame (columns: day, food_name, calories_kcal, ...)
-and never import matplotlib or the database, so they are easy to test and to reuse (T24, Streamlit).
+and never import matplotlib or the database, so they are easy to test and to reuse.
 """
+import math
 from datetime import timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 import pandas as pd
 
 DEFAULT_DAYS = 7
 PERIOD_CHOICES = {"7": 7, "30": 30, "all": None}
 USAGE = "Use /dashboard 7, /dashboard 30 or /dashboard all."
+TARGET_HINT = "Complete /profile to see your target"
+KCAL_PER_GRAM = {"protein_g": 4, "carbohydrates_g": 4, "fat_g": 9}     # Atwater factors
 
 
 def today_berlin():
@@ -90,3 +94,60 @@ def empty_period_message(days, has_other_data):
     where = "in this period" if days is None else f"in the last {days} days"
     hint = "Try /dashboard 30 or /dashboard all." if days in (None, 7) else "Try /dashboard all."
     return f"No meals recorded {where}. {hint}"
+
+
+# ---------------------------------------------------------------- target, macros and protein per kg
+def _round_half_up(value, places=0):
+    step = Decimal(1).scaleb(-places)
+    return Decimal(str(value)).quantize(step, rounding=ROUND_HALF_UP)
+
+
+def percent_of(part, whole):
+    """part as a whole percentage of `whole` (half up); None when `whole` is not positive."""
+    if not whole or whole <= 0:
+        return None
+    return int(_round_half_up(part / whole * 100))
+
+
+def valid_weight(value):
+    """The weight in kg as a float, or None when it is missing or not a sensible number."""
+    try:
+        weight = float(value)
+    except (TypeError, ValueError):
+        return None
+    if isinstance(value, bool) or not math.isfinite(weight) or not 20 <= weight <= 400:
+        return None
+    return weight
+
+
+def today_progress(df, target, today=None):
+    """(calories eaten today, percentage of the target). Percentage is None without a target."""
+    today = today or today_berlin()
+    eaten = float(df.loc[df["day"] == today, "calories_kcal"].sum()) if not df.empty else 0.0
+    return eaten, percent_of(eaten, target)
+
+
+def macro_split(df):
+    """Protein, carbohydrates and fat as % of their calories (4, 4 and 9 kcal per gram).
+
+    Returns {"kcal": {name: kcal}, "percent": {name: %, one decimal}} or None when there are no macro calories.
+    """
+    if df.empty:
+        return None
+    kcal = {name: float(df[name].sum()) * factor for name, factor in KCAL_PER_GRAM.items()}
+    total = sum(kcal.values())
+    if total <= 0:
+        return None
+    return {"kcal": kcal, "percent": {name: float(_round_half_up(value / total * 100, 1)) for name, value in kcal.items()}}
+
+
+def protein_per_kg(df, weight_kg):
+    """(grams of protein per kg of body weight per logged day, average protein g per logged day).
+
+    None when there is no data or no valid weight.
+    """
+    weight = valid_weight(weight_kg)
+    if df.empty or weight is None:
+        return None
+    average = float(df["protein_g"].sum()) / df["day"].nunique()
+    return average / weight, average

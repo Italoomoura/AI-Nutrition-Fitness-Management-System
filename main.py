@@ -123,11 +123,14 @@ def refresh_dashboard(conn, user_id, username, days=stats.DEFAULT_DAYS, show_fac
     """Write the dashboard image for the last `days` days (None = all time); optionally print the key facts."""
     try:
         entries = db.get_entries_for_dashboard(conn, user_id)
-        path = dashboard.write_dashboard(entries, username, days=days)
+        profile = db.get_profile(conn, user_id)
+        path = dashboard.write_dashboard(entries, username, days=days, profile=profile)
         say(f"Dashboard updated ({stats.period_label(days)}): {path}")
         if show_facts:
             for line in dashboard.summary_lines(entries, days):
                 say(line)
+            if targets.calorie_target(profile) is None:
+                say(stats.TARGET_HINT)
     except Exception as error:  # the data is already saved; only warn
         say(f"Warning: the dashboard could not be written ({error.__class__.__name__}). Your data is safe.")
 
