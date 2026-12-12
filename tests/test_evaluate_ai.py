@@ -62,12 +62,16 @@ def test_unexpected_exercises_fail_a_food_only_case_and_expected_ones_must_match
 
 def test_dataset_files_are_consistent():
     base, edge = ev.load_cases(ev.CASES_FILE), ev.load_cases(ev.EDGE_CASES_FILE)
-    ids = [c["test_id"] for c in base + edge]
-    assert len(base) == 208 and len(edge) == 10 and len(ids) == 218
-    assert len([c["user_input"] for c in base + edge]) == 218
-    vague = [c["user_input"] for c in base if c["category"] == "VAGUE_QUANTITY"]
-    assert len({v.split(" of ")[0] if " of " in v else v for v in vague}) > 10      # many different phrases
 
+    ids = [c["test_id"] for c in base + edge]
+    user_inputs = [c["user_input"] for c in base + edge]
+
+    assert len(base) == 208 and len(edge) == 10
+    assert len(set(ids)) == 218
+    assert len(set(user_inputs)) == 218
+
+    vague = [c["user_input"] for c in base if c["category"] == "VAGUE_QUANTITY"]
+    assert len({v.split(" of ")[0] if " of " in v else v for v in vague}) > 10
 
 def test_prompt_never_asks_for_a_bare_list():
     assert "return []" not in assistant.SYSTEM_PROMPT

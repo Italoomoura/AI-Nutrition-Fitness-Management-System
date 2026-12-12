@@ -16,7 +16,7 @@ Names are compared in singular lower case and quantities within 1 %. A food-only
 ## Result
 
 - Model: Gemini (gemini-3.5-flash-lite)
-- Date: 2026-12-10 17:28:58
+- Date: 2026-12-11 15:26:22
 - Prompt version: fcc6cc4a8ada
 - Test cases: 218
 - Passed: 218
@@ -26,9 +26,9 @@ Names are compared in singular lower case and quantities within 1 %. A food-only
 - Exact-match accuracy: 100.00%
 - Schema-valid responses: 218 (100.00%)
 - Average input tokens per request: 429.19
-- Average output tokens per request: 40.17
+- Average output tokens per request: 40.89
 - Total input tokens: 93564
-- Total output tokens: 8756
+- Total output tokens: 8913
 
 ## Results by task
 
@@ -36,25 +36,25 @@ Names are compared in singular lower case and quantities within 1 %. A food-only
 - Passed: 209/209
 - Accuracy: 100.00%
 - Average input tokens: 429.13
-- Average output tokens: 40.11
+- Average output tokens: 40.85
 - Total input tokens: 89689
-- Total output tokens: 8382
+- Total output tokens: 8538
 
 ### Exercise
 - Passed: 8/8
 - Accuracy: 100.00%
 - Average input tokens: 429.50
-- Average output tokens: 41.12
+- Average output tokens: 43.62
 - Total input tokens: 3436
-- Total output tokens: 329
+- Total output tokens: 349
 
 ### Mixed
 - Passed: 1/1
 - Accuracy: 100.00%
 - Average input tokens: 439.00
-- Average output tokens: 45.00
+- Average output tokens: 26.00
 - Total input tokens: 439
-- Total output tokens: 45
+- Total output tokens: 26
 
 
 ## Accuracy by category
