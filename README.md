@@ -1,13 +1,35 @@
-# AI-Powered Nutrition and Fitness Management System
+# NutriFit AI – AI-Powered Nutrition and Fitness Management System
 
-NutriFit AI is a Python and PostgreSQL prototype for recording meals and exploring personal nutrition data. It supports both the original terminal application and a Streamlit web dashboard.
-A Python terminal application for nutrition and fitness management.
+NutriFit AI is a Python-based nutrition and fitness management system
+that helps users record meals, monitor nutritional intake and explore
+their personal nutrition data.
 
-**Current scope:** Phase 1 – Meal tracking.
+The project provides two interfaces:
 
-Application flow:
+- **Streamlit Web Application (`app.py`):** The primary user interface,
+  providing an interactive dashboard for meal logging, nutrition
+  monitoring, meal history, food database searches, profile management
+  and fitness goals.
+- **Terminal Application (`main.py`):** An alternative interface
+  supporting account management, profile updates, fitness goals,
+  AI-assisted meal logging and dashboard generation.
 
-Register → Log in → Complete profile → Set fitness goal → Describe meal to AI → Review and confirm → Generate dashboard → Log out.
+## Main Application
+
+The Streamlit web application is the primary application for this project.
+
+It runs locally using:
+
+```powershell
+python -m streamlit run app.py
+```
+Open your browser at `http://localhost:8501`.
+
+## Application Workflow
+
+Register → Log in → Complete profile → Set fitness goal →
+Log meals using AI → Review and confirm → View nutrition dashboard →
+Monitor meal history → Log out.
 
 ## How It Works
 
@@ -144,10 +166,12 @@ Only copy the example if `.env` does not already exist. Create a PostgreSQL data
 ```dotenv
 DATABASE_URL=postgresql://postgres:CHANGE_ME@localhost:5432/nutrition
 GEMINI_API_KEY=your-google-ai-studio-key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Replace placeholders and select a Gemini model available to your API key. The development environment successfully tested `gemini-3.5-flash-lite`. Never commit `.env` or real credentials. URL-encode special characters in database passwords when using a connection URL.
+
+If Gemini returns a model-not-found or model-unavailable error, check the models currently available to your API key in Google AI Studio. Update `GEMINI_MODEL` in your local `.env` file to an available model name, save the file, and restart the application.
 
 Initialize a fresh database and load the food dataset:
 
@@ -184,27 +208,6 @@ Use `/help`, `/profile`, `/goal`, `/history`, `/dashboard` and `/logout`. The te
 5. The PostgreSQL trigger calls `process_staging_record`, calculates nutrients from reference serving sizes and inserts `integration_meals`. Invalid payloads fail without partial meal entries.
 6. Open Overview or Meal History to view updated records. The Python preview uses the reference calculation in `nutrition/etl.py`.
 
-## Project structure
-
-```text
-nutrition_app/
-  .streamlit/config.toml
-  analytics/dashboard.py
-  assistant/assistant.py
-  database/db.py
-  database/schema.sql
-  nutrition/etl.py
-  nutrition/food_nutrition.csv
-  tests/
-  .env.example
-  .gitignore
-  app.py
-  config.py
-  main.py
-  requirements.txt
-  README.md
-```
-
 ## Testing
 
 ```powershell
@@ -217,7 +220,7 @@ Manual dashboard checks (use a test account): register/login/logout; verify sepa
 
 ## Current scope and limitations
 
-The supplied dataset contains 100 food records. Nutrient accuracy has not been independently audited. Fitness goals are categorical; persistent numerical calorie targets and exercise tracking are not implemented in the supplied schema. The web dashboard is a local prototype, not a production deployment. Gemini requires network access and a valid key; meal descriptions are sent to Gemini. Full dashboard integration testing is still required.
+The supplied dataset contains 100 food records, alongside exercise reference data based on MET values. The database supports meal and exercise tracking, including nutrient calculations, exercise duration recording and estimated calories burned. Fitness goals are currently categorical, and persistent numerical calorie targets are not supported by the supplied schema. Nutrient and calorie-burn estimates depend on the accuracy of the reference datasets and calculation methods. The Streamlit application requires network access and a valid Gemini API key for AI-assisted meal analysis.
 
 ## Troubleshooting
 
