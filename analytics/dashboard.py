@@ -92,6 +92,10 @@ def build_exercise_frame(entries):
 
 def build_daily_balance(meals, exercises, start, end):
     """Aggregate daily food intake and estimated exercise expenditure."""
+
+    if not meals.empty and "date" not in meals.columns:
+        meals = meals.rename(columns={"day": "date"})
+
     dates = pd.date_range(start=start, end=end, freq="D").date
 
     daily = pd.DataFrame(index=pd.Index(dates, name="date"))

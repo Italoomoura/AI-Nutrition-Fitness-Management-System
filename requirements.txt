@@ -4,5 +4,5 @@ pandas
 matplotlib
 pytest
 
-streamlit
+streamlit>=1.50
 plotly
