@@ -5,16 +5,21 @@ DataFrame returned by dashboard.build_frame (columns: day, food_name, calories_k
 and never import matplotlib or the database, so they are easy to test and to reuse.
 """
 import math
+from dataclasses import dataclass
 from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 import pandas as pd
+
+from nutrition import targets
 
 DEFAULT_DAYS = 7
 PERIOD_CHOICES = {"7": 7, "30": 30, "all": None}
 USAGE = "Use /dashboard 7, /dashboard 30 or /dashboard all."
 TARGET_HINT = "Complete /profile to see your target"
 KCAL_PER_GRAM = {"protein_g": 4, "carbohydrates_g": 4, "fat_g": 9}     # Atwater factors
+NUTRIENTS = ["protein_g", "carbohydrates_g", "fat_g", "fibre_g"]
+TOP_FOODS = 5
 
 
 def today_berlin():
@@ -151,3 +156,80 @@ def protein_per_kg(df, weight_kg):
         return None
     average = float(df["protein_g"].sum()) / df["day"].nunique()
     return average / weight, average
+
+
+# ---------------------------------------------------------------- every number of the dashboard in one place
+@dataclass(frozen=True)
+class DashboardStats:
+    """All the numbers of one dashboard. `empty` is True when the period has no meals."""
+    days: object                    # period asked for: 7, 30 or None (all time)
+    start: object                   # first day of the period (a date)
+    end: object                     # last day of the period (a date)
+    empty: bool                     # no meals in the period (the other fields are then zero or None)
+    has_meals: bool                 # the user has meals in any period
+    total_calories: float
+    days_logged: int
+    average_calories: float         # per logged day, not per calendar day
+    total_entries: int
+    daily: pd.Series                # kcal per logged day, indexed by day
+    highest_day: object             # (day, kcal) or None; a tie gives the earliest day
+    lowest_day: object              # (day, kcal) or None; a tie gives the earliest day
+    nutrient_totals: pd.Series      # grams of protein, carbohydrates, fat and fibre
+    macro: object                   # macro_split(...) or None
+    top_foods: pd.Series            # up to 5 foods by calories, smallest first (the bar chart order)
+    facts: list                     # the four key facts (same text as the terminal)
+    target: object                  # daily calorie target (int) or None without a complete profile
+    eaten_today: float              # kcal eaten today (not limited to the period)
+    percent_of_target: object       # whole percentage of the target eaten today, or None
+    protein: object                 # (g per kg per day, g per day) or None
+    weight_kg: object               # valid weight from the profile, or None
+    calories_burned: float          # kcal burned by exercise inside the period
+    net_calories: float             # total_calories - calories_burned
+
+
+def compute_stats(meals, exercises=None, profile=None, days=DEFAULT_DAYS, today=None):
+    """Every number the dashboard shows, without drawing anything and without a database.
+
+    meals      DataFrame from dashboard.build_frame (columns day, food_name, calories_kcal, ...)
+    exercises  DataFrame from dashboard.build_exercise_frame (columns date, calories_burned_kcal, ...), or None
+    profile    a user_profiles row (dict-like) or None
+    days       7, 30 or None (all time); `today` is only for tests
+    """
+    today = today or today_berlin()
+    period = filter_period(meals, days, today)
+    empty = period.empty
+    start, end = period_bounds(period, days, today)
+    weight = valid_weight(profile.get("weight_kg")) if hasattr(profile, "get") else None
+    target = targets.calorie_target(profile)
+    eaten, percent = today_progress(meals, target, today)
+
+    burned = 0.0
+    if exercises is not None and not exercises.empty:
+        inside = exercises[(exercises["date"] >= start) & (exercises["date"] <= end)]
+        burned = float(inside["calories_burned_kcal"].sum())
+
+    if empty:
+        no_series = pd.Series(dtype=float)
+        return DashboardStats(
+            days=days, start=start, end=end, empty=True, has_meals=not meals.empty,
+            total_calories=0.0, days_logged=0, average_calories=0.0, total_entries=0,
+            daily=no_series, highest_day=None, lowest_day=None, nutrient_totals=no_series,
+            macro=None, top_foods=no_series, facts=[], target=target, eaten_today=eaten,
+            percent_of_target=percent, protein=None, weight_kg=weight,
+            calories_burned=burned, net_calories=-burned)
+
+    daily = period.groupby("day")["calories_kcal"].sum()
+    total = period["calories_kcal"].sum()
+    days_logged = period["day"].nunique()
+    top = period.groupby("food_name")["calories_kcal"].sum().nlargest(TOP_FOODS).sort_values()
+    high, low = daily.idxmax(), daily.idxmin()
+    return DashboardStats(
+        days=days, start=start, end=end, empty=False, has_meals=True,
+        total_calories=total, days_logged=days_logged,
+        average_calories=total / days_logged if days_logged else 0,
+        total_entries=len(period), daily=daily,
+        highest_day=(high, daily[high]), lowest_day=(low, daily[low]),
+        nutrient_totals=period[NUTRIENTS].sum(), macro=macro_split(period), top_foods=top,
+        facts=key_facts(period, start, end), target=target, eaten_today=eaten,
+        percent_of_target=percent, protein=protein_per_kg(period, weight), weight_kg=weight,
+        calories_burned=burned, net_calories=float(total) - burned)

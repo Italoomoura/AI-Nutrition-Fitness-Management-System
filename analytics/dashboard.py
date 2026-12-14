@@ -26,12 +26,7 @@ WHITE = "#FFFFFF"
 GRID = "#E5EBF0"
 MUTED = "#64748B"
 
-NUTRIENTS = [
-    "protein_g",
-    "carbohydrates_g",
-    "fat_g",
-    "fibre_g"
-]
+NUTRIENTS = stats.NUTRIENTS
 
 LABELS = [
     "Protein",
@@ -294,9 +289,9 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
     path.parent.mkdir(parents=True, exist_ok=True)
 
     full = build_frame(entries)
-    df = stats.filter_period(full, days, today)
-    target = targets.calorie_target(profile)
-    weight = stats.valid_weight(profile.get("weight_kg")) if hasattr(profile, "get") else None
+    st = stats.compute_stats(full, None, profile, days, today)     # every number; the code below only draws
+    target = st.target
+    weight = st.weight_kg
 
     # Professional 16:9 layout
     fig = plt.figure(
@@ -313,8 +308,8 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
     )
 
     # Empty dashboard (no meals at all, or none in the chosen period)
-    if df.empty:
-        if full.empty:
+    if st.empty:
+        if not st.has_meals:
             headline = "No meals recorded yet"
             detail = "Log your first meal to see your nutrition overview."
         else:
@@ -341,7 +336,7 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
         )
 
     else:
-        start, end = stats.period_bounds(df, days, today)
+        start, end = st.start, st.end
 
         fig.text(
             0.05, 0.91,
@@ -373,15 +368,10 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
         )
 
         # KPI cards (the target and protein cards appear only when the profile allows them)
-        total_calories = df["calories_kcal"].sum()
-        days_logged = df["day"].nunique()
-
-        average_calories = (
-            total_calories / days_logged
-            if days_logged else 0
-        )
-
-        total_entries = len(df)
+        total_calories = st.total_calories
+        days_logged = st.days_logged
+        average_calories = st.average_calories
+        total_entries = st.total_entries
 
         kpis = [
             ("Total calories", f"{total_calories:,.1f} kcal", TEAL, None),
@@ -389,15 +379,14 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
         ]
 
         if target is not None:
-            eaten, percent = stats.today_progress(full, target, today)
             kpis.append((
                 "Today vs daily target",
-                f"{percent}%",
+                f"{st.percent_of_target}%",
                 TEAL,
-                f"{eaten:,.1f} of {target:,} kcal"
+                f"{st.eaten_today:,.1f} of {target:,} kcal"
             ))
 
-        protein = stats.protein_per_kg(df, weight)
+        protein = st.protein
 
         if protein is not None:
             per_kg, grams = protein
@@ -434,13 +423,13 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
 
         draw_facts(
             fig.add_subplot(facts_grid[0, 0]),
-            stats.key_facts(df, start, end)
+            st.facts
         )
 
         # Chart 1: Calories per day
         ax1 = fig.add_subplot(chart_grid[0, :])
 
-        daily = df.groupby("day")["calories_kcal"].sum()
+        daily = st.daily
 
         positions = list(range(len(daily)))
 
@@ -522,7 +511,7 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
         # Chart 2: Nutrient totals
         ax2 = fig.add_subplot(chart_grid[1, 0:2])
 
-        totals = df[NUTRIENTS].sum()
+        totals = st.nutrient_totals
 
         bars = ax2.barh(
             LABELS,
@@ -559,18 +548,13 @@ def write_dashboard(entries, username, path=None, days=stats.DEFAULT_DAYS, today
         # Chart 3: macro split doughnut
         draw_macro_donut(
             fig.add_subplot(chart_grid[1, 2:4]),
-            stats.macro_split(df)
+            st.macro
         )
 
         # Chart 4: Top foods by calories
         ax3 = fig.add_subplot(chart_grid[1, 4:6])
 
-        top = (
-            df.groupby("food_name")["calories_kcal"]
-            .sum()
-            .nlargest(5)
-            .sort_values()
-        )
+        top = st.top_foods
 
         food_labels = [
             textwrap.fill(str(name), width=22)
