@@ -1,8 +1,6 @@
-"""Synthetic data generator (T31): model rules without a database, and the database writer."""
 import random
 import time
 from datetime import date, timedelta
-from decimal import Decimal
 
 import numpy as np
 import pytest
