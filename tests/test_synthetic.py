@@ -7,10 +7,17 @@ import pytest
 
 from database import db
 from nutrition.etl import DATASET_PATH, calculate_burned, calculate_nutrients, load_food_dataset
-from synthetic.generate import generate, random_password_hash
+from synthetic.generate import generate as _generate
+from synthetic.generate import random_password_hash
 from synthetic.model import (ACTIVITY_LEVELS, KCAL_PER_KG, SESSIONS_PER_WEEK, simulate)
 
 END = date(2026, 12, 1)
+
+
+def generate(*args, **kwargs):
+    """The T31 and T32 tests do not look at heart rate, so they skip it (it is tested in test_synthetic_heart_rate.py)."""
+    kwargs.setdefault("heart_rate", False)
+    return _generate(*args, **kwargs)
 CSV_ROWS = {int(r["food_id"]): r for r in load_food_dataset(DATASET_PATH)}
 FOODS = [{"food_id": int(r["food_id"]), "category": r["category"], "serving_size_g": r["serving_size_g"],
           "calories_kcal": r["calories_kcal"]} for r in CSV_ROWS.values()]
@@ -124,6 +131,7 @@ def table_counts(conn):
                                (SELECT count(*) FROM staging_records) AS staging,
                                (SELECT count(*) FROM integration_meals) AS meals,
                                (SELECT count(*) FROM integration_exercises) AS exercises,
+                               (SELECT count(*) FROM integration_heart_rate_readings) AS readings,
                                (SELECT count(*) FROM integration_weight_log) AS weights""")
 
 

@@ -137,9 +137,9 @@ Everything works as before. `python -m database.db` prints this warning once and
 Warning: TimescaleDB is not available (...). Heart-rate readings stay in a plain PostgreSQL table; everything else works the same.
 ```
 
-## Synthetic data: users, meals, weight and exercise (T31, T32)
+## Synthetic data: users, meals, weight, exercise and heart rate
 
-For demos and tests, one command creates realistic users with a meal log, a daily weight history and exercise sessions:
+For demos and tests, one command creates realistic users with a meal log, a daily weight history, exercise sessions and heart-rate readings:
 
 ```powershell
 python -m synthetic.generate --users 50 --days 180 --seed 42
@@ -149,6 +149,7 @@ python -m synthetic.generate --users 50 --days 180 --seed 42
 * Each user has a sex, age (18 to 59), height, start weight, activity level, goal, a target weight that fits the goal and an adherence level (some follow the plan, some do not). Usernames are `synth_0001`, `synth_0002`, ... and every password hash is random, so nobody can log in as a synthetic user.
 * Meals go through the same three layers as real ones: one `staging_records` row per user and day (already `PROCESSED`, so the trigger is not used) and `integration_meals` rows calculated with the same formula as the stored procedure. Weight is one `integration_weight_log` row per user and day, from the energy balance.
 * Exercise: 0 to 5 sessions a week depending on the activity level (more active users exercise more), 20 to 90 minutes, from the exercise table. Each session has one `EXERCISE` staging row and one `integration_exercises` row; the calories burned are `MET x weight x minutes / 60` with the weight logged that day, the same rule as the stored procedure. `performed_at` is the start of the session. The meals and weights of a seed are the same as before T32.
+* Heart rate: one `rest` reading per hour (with a night dip, resting level about 55 to 80 bpm by age and activity) and one `exercise` reading per minute during every session (rising with the exercise MET, below 220 - age, a rough approximation), always between 40 and 200 bpm, with small noise and 1 reading in 100 missing. 50 users x 180 days give about 360,000 rows in a few seconds; `--users 1000 --days 180` gives about 7.3 million rows (about 770 MB, 2 to 3 minutes). Use `--no-heart-rate` to skip them. The `time_bucket('1 day', ts)` query works when the table is a TimescaleDB hypertable.
 * `--reset` first deletes the synthetic users and their data (users with `is_synthetic = TRUE`). Real users are never touched. `--users 0 --reset` only deletes.
 * 50 users x 180 days take a few seconds.
 
