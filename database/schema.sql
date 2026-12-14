@@ -77,6 +77,8 @@ CREATE TABLE IF NOT EXISTS integration_meals (
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_integration_meals_user_date ON integration_meals (user_id, consumed_at);
+-- Without an index on the foreign key, deleting staging rows scans the whole meals table once per row (T31).
+CREATE INDEX IF NOT EXISTS idx_integration_meals_staging ON integration_meals (staging_id);
 
 -- One row per exercise done. Filled by process_staging_record for EXERCISE rows:
 -- calories_burned_kcal = ROUND(MET * weight_kg * duration_min / 60, 2). The weight used is stored,
@@ -93,6 +95,7 @@ CREATE TABLE IF NOT EXISTS integration_exercises (
     created_at       TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_integration_exercises_user_date ON integration_exercises (user_id, performed_at);
+CREATE INDEX IF NOT EXISTS idx_integration_exercises_staging ON integration_exercises (staging_id);
 
 -- Procedure: reads the payload of one PENDING staging row and calculates the values.
 --   MEAL:     [{"food_id": 17, "quantity_g": 100}, ...]
