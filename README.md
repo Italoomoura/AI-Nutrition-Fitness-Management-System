@@ -152,6 +152,7 @@ python -m synthetic.generate --users 50 --days 180 --seed 42
 * Heart rate: one `rest` reading per hour (with a night dip, resting level about 55 to 80 bpm by age and activity) and one `exercise` reading per minute during every session (rising with the exercise MET, below 220 - age, a rough approximation), always between 40 and 200 bpm, with small noise and 1 reading in 100 missing. 50 users x 180 days give about 360,000 rows in a few seconds; `--users 1000 --days 180` gives about 7.3 million rows (about 770 MB, 2 to 3 minutes). Use `--no-heart-rate` to skip them. The `time_bucket('1 day', ts)` query works when the table is a TimescaleDB hypertable.
 * `--reset` first deletes the synthetic users and their data (users with `is_synthetic = TRUE`). Real users are never touched. `--users 0 --reset` only deletes.
 * 50 users x 180 days take a few seconds.
+* The full demo set (1000 users x 180 days: 1,662,501 meal rows, 57,075 sessions, 180,000 weight rows, 7,329,292 heart-rate readings, 1.2 GB, about 2 minutes) was loaded and checked with the app (T34). Its timings, row counts and table sizes are in [docs/synthetic_data.md](docs/synthetic_data.md). All data is synthetic; results are not clinical.
 
 How the data is made, and three queries to check it, are in [docs/synthetic_data.md](docs/synthetic_data.md).
 

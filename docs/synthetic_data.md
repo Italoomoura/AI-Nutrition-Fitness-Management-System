@@ -1,4 +1,6 @@
-# Synthetic data (T31 users, meals and weight; T32 exercise; T33 heart rate)
+# Synthetic data (T31 users, meals and weight; T32 exercise; T33 heart rate; T34 full-scale load)
+
+**All data is synthetic; results are not clinical.** The people, meals, weights, workouts and heart rates are made up by a model with a random seed. They are for testing and for the demo only.
 
 ```powershell
 python -m synthetic.generate --users 50 --days 180 --seed 42            # create
@@ -96,14 +98,93 @@ SELECT time_bucket('1 day', ts) AS day, round(avg(bpm), 1) AS avg_bpm
 FROM integration_heart_rate_readings GROUP BY 1 ORDER BY 1 DESC LIMIT 7;
 ```
 
-## Size
+## Full-scale load (T34): 1000 users x 6 months
 
-| Users x days | Heart-rate rows | Load of the readings | Whole run | Disk (before compression) |
-|---|---|---|---|---|
-| 50 x 180 | about 360,000 | about 4 s | about 8 s | about 40 MB |
-| 1000 x 180 | about 7.3 million | about 70 s | about 2.5 minutes, 750 MB of memory | about 770 MB |
+The demo database holds the volume of the assignment: 1000 users with 180 days (6 months) each. The generation rules are the ones in
+"What is created" and "Model" above. Nothing was reduced for this run: one heart-rate reading per hour at rest and one per minute during
+every session (the 30-minute limit of the task was not reached, so the BPM rate stays as it is).
 
-(Measured on a 2-core cloud machine; a laptop is similar.) `--reset` of the 1000 users takes about 17 s.
+```powershell
+python -m synthetic.generate --users 1000 --days 180 --seed 42 --end-date 2026-12-13
+```
+
+`--end-date` is given so that the run can be repeated exactly (the days are 2026-06-17 to 2026-12-13). Without it the last day is yesterday.
+Measured on a 2-core cloud machine with 8 GB of memory, PostgreSQL 16 with TimescaleDB, an empty database that had only `python -m database.db` run:
+
+| Step | Time |
+|---|---|
+| Whole generator run (users, meals, weight, sessions, heart rate) | 117 s (a second run of the same command: 113 s) |
+| of which the heart-rate readings (one binary `COPY`) | 62 s |
+| `VACUUM ANALYZE` of the whole database | 14 s |
+| `--users 0 --reset` (delete the 1000 users and everything of theirs) | 16 s |
+| Peak memory of the generator | 734 MB |
+
+### Rows
+
+| Data | Rows |
+|---|---|
+| Users (`synth_0001` to `synth_1000`) and profiles | 1,000 and 1,000 |
+| Meal rows (`integration_meals`) | 1,662,501 (from 180,000 `MEAL` staging rows, one per user and day) |
+| Weight rows (`integration_weight_log`) | 180,000 (one per user and day) |
+| Exercise sessions (`integration_exercises`) | 57,075 (from 57,075 `EXERCISE` staging rows) |
+| Heart-rate readings (`integration_heart_rate_readings`) | 7,329,292 (rest 4,224,564, exercise 3,104,728) |
+
+Goals: lose weight 458, gain muscle 253, maintain 289. Adherence: high 336, medium 426, low 238. Average intake 2,280 kcal per day.
+Sessions per user per week by activity level: sedentary 0.69, light 1.54, moderate 2.64, active 3.63, very active 4.21.
+Heart rate: rest 40 to 100 bpm (average 66.2), exercise 53 to 190 bpm (average 127.5). Total calories eaten 410,426,830 kcal,
+total calories burned 24,231,315 kcal. Every staging row is `PROCESSED`, every user has meals, and every `calories_burned_kcal` is above 0.
+The same seed gives the same data: a second run in an empty database gave the same row counts and the same sums of calories, weights,
+calories burned and bpm.
+
+### Table sizes (after `VACUUM ANALYZE`)
+
+| Table | Total size (`pg_total_relation_size`, with indexes) |
+|---|---|
+| `integration_heart_rate_readings` (hypertable, 27 chunks, not compressed) | 761 MB (`hypertable_size`) |
+| `integration_meals` | 263 MB |
+| `staging_records` | 131 MB |
+| `integration_weight_log` | 16 MB |
+| `integration_exercises` | 9.5 MB |
+| `users` + `user_profiles` + the two reference tables | 0.6 MB |
+| **Whole database** | **1190 MB** |
+
+For a TimescaleDB hypertable `pg_total_relation_size` only measures the empty parent table (24 kB), because the rows are in the chunks.
+Use `hypertable_size`. The compression policy of the table (`database.db.enable_compression`) makes the old chunks smaller after it has run;
+the numbers above are before that.
+
+```sql
+VACUUM ANALYZE;
+
+SELECT relname, pg_size_pretty(pg_total_relation_size(c.oid)) AS total_size, reltuples::bigint AS estimated_rows
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND relkind = 'r' AND relname !~ '^_hyper'
+ORDER BY pg_total_relation_size(c.oid) DESC;
+
+SELECT pg_size_pretty(hypertable_size('integration_heart_rate_readings')) AS heart_rate_total,
+       pg_size_pretty(pg_database_size(current_database())) AS database_total;
+```
+
+### The app with the big database
+
+Checked on this database (login with a real account, then the synthetic user `synth_0001` with 180 days of data):
+
+| Check | Result |
+|---|---|
+| Register and log in (`db.register_user`, `db.login_user`); wrong password | 0.04 s; wrong password is refused |
+| Terminal `/history` | the latest 20 entries, meals and exercises, in 0.01 s |
+| Terminal `/dashboard`, `/dashboard 30`, `/dashboard all` | PNG written in 0.4 to 0.6 s each |
+| Streamlit: Overview and the 7 other pages (Streamlit `AppTest`) | no exception and no error; every page in under 0.4 s |
+| `time_bucket('1 day', ts)` average bpm over the 7.3 million readings | 0.19 s |
+
+The synthetic users have a random password hash, so nobody can log in as them. Use a real account to log in; its data is separate from the
+synthetic users. Do not make the demo user `is_synthetic`, because `--reset` deletes every synthetic user.
+
+## Size of the smaller runs
+
+| Users x days | Heart-rate rows | Load of the readings | Whole run |
+|---|---|---|---|
+| 50 x 180 | about 360,000 | about 4 s | about 8 s |
+| 1000 x 180 | 7,329,292 | 62 s | 117 s |
 
 ## Tests
 
