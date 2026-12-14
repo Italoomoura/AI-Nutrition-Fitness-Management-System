@@ -14,12 +14,15 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import psycopg
-from psycopg.rows import dict_row
+from psycopg import sql
+from psycopg.rows import dict_row, tuple_row
 
 import config
 from nutrition.etl import DATASET_PATH, load_food_dataset
 
 EXERCISE_CSV = Path(__file__).resolve().parent.parent / "fitness" / "exercise_met.csv"
+HEART_RATE_TABLE = "integration_heart_rate_readings"
+CREATE_EXTENSION_SQL = "CREATE EXTENSION IF NOT EXISTS timescaledb"
 
 
 def connect(url=None):
@@ -49,8 +52,77 @@ def load_exercise_items(conn, csv_path=EXERCISE_CSV):
     return len(rows)
 
 
+def timescaledb_problem(conn):
+    """Why TimescaleDB cannot be used on this server, or None when it can.
+
+    The preload check matters: asking an installed but not preloaded TimescaleDB to create its extension
+    makes PostgreSQL close the whole connection instead of returning a normal error.
+    """
+    with conn.cursor(row_factory=tuple_row) as cur:
+        installed = cur.execute("SELECT count(*) FROM pg_available_extensions WHERE name = 'timescaledb'").fetchone()[0]
+        preload = cur.execute("SELECT current_setting('shared_preload_libraries')").fetchone()[0]
+    if not installed:
+        return "the extension is not installed on this PostgreSQL server"
+    if "timescaledb" not in [name.strip().strip("'\"") for name in preload.split(",")]:
+        return "add timescaledb to shared_preload_libraries in postgresql.conf and restart PostgreSQL"
+    return None
+
+
+def enable_timescaledb(conn, table=HEART_RATE_TABLE):
+    """Make the heart-rate table a TimescaleDB hypertable (partitioned by ts) when the extension is available.
+
+    Never raises. Without the extension (or without the right to create it) the plain table stays as it is,
+    one warning line is printed and False is returned. Rows that are already in the table are kept.
+    """
+    reason = None
+    try:
+        with conn.transaction():                     # a failure is rolled back; the connection stays usable
+            reason = timescaledb_problem(conn)
+        if reason is None:
+            with conn.transaction():
+                conn.execute(CREATE_EXTENSION_SQL)
+                conn.execute(
+                    "SELECT create_hypertable(%s, 'ts', if_not_exists => TRUE, migrate_data => TRUE)", (table,))
+    except psycopg.Error as error:
+        reason = (str(error).strip().splitlines() or [type(error).__name__])[0]
+    if reason is not None:
+        print(f"Warning: TimescaleDB is not available ({reason}). Heart-rate readings stay in a plain "
+              "PostgreSQL table; everything else works the same.")
+        return False
+    enable_compression(conn, table)
+    return True
+
+
+def enable_compression(conn, table=HEART_RATE_TABLE):
+    """Optional: compress readings older than 30 days (one segment per user). Silently skipped when not supported
+    (for example the Apache-only build of TimescaleDB has no compression)."""
+    try:
+        with conn.transaction():
+            conn.execute(sql.SQL(
+                "ALTER TABLE {} SET (timescaledb.compress, timescaledb.compress_segmentby = 'user_id', "
+                "timescaledb.compress_orderby = 'ts DESC')").format(sql.Identifier(table)))
+            conn.execute("SELECT add_compression_policy(%s, INTERVAL '30 days', if_not_exists => TRUE)", (table,))
+    except psycopg.Error:
+        return False
+    return True
+
+
+def is_hypertable(conn, table=HEART_RATE_TABLE):
+    """True when the table is a TimescaleDB hypertable (False without the extension)."""
+    try:
+        with conn.transaction():
+            row = conn.execute(
+                "SELECT 1 FROM timescaledb_information.hypertables WHERE hypertable_name = %s", (table,)).fetchone()
+    except psycopg.Error:
+        return False
+    return row is not None
+
+
 def setup(conn, csv_path=DATASET_PATH):
-    """Create tables, trigger and procedure (schema.sql) and load integration_food_items and integration_exercise_items from the CSVs."""
+    """Create tables, trigger and procedure (schema.sql) and load integration_food_items and integration_exercise_items from the CSVs.
+
+    When the TimescaleDB extension is available the heart-rate table becomes a hypertable; otherwise one warning line is printed.
+    """
     conn.execute((Path(__file__).parent / "schema.sql").read_text(encoding="utf-8"))
     rows = load_food_dataset(csv_path)
     with conn.cursor() as cur:
@@ -68,6 +140,7 @@ def setup(conn, csv_path=DATASET_PATH):
         )
     conn.commit()
     load_exercise_items(conn)
+    enable_timescaledb(conn)
     return len(rows)
 
 
@@ -246,5 +319,7 @@ if __name__ == "__main__":
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else DATASET_PATH
     with psycopg.connect(config.DATABASE_URL) as connection:
         foods = setup(connection, path)
+    with psycopg.connect(config.DATABASE_URL) as connection:      # a new connection for the report
         exercises = connection.execute("SELECT count(*) AS n FROM integration_exercise_items").fetchone()[0]
         print(f"Database ready. {foods} foods and {exercises} exercises loaded.")
+        print("Heart-rate readings: " + ("TimescaleDB hypertable" if is_hypertable(connection) else "plain PostgreSQL table"))

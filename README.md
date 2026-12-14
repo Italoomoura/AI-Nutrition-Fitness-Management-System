@@ -41,14 +41,14 @@ A small sample food dataset is included for testing. The full team dataset shoul
 
 ## Setup Instructions
 
-1. Install Python 3.10 or later and PostgreSQL.
+1. Install Python 3.10 or later and PostgreSQL (or Docker, see [Database](#database-docker-with-timescaledb-recommended-or-local-postgresql)).
 2. From the project root, install the required Python packages:
 
    ```powershell
    pip install -r requirements.txt
    ```
 
-3. Create the application database:
+3. Create the application database (not needed with Docker, which creates `nutrition` for you):
 
    ```sql
    CREATE DATABASE nutrition;
@@ -79,6 +79,62 @@ A small sample food dataset is included for testing. The full team dataset shoul
    ```powershell
    python main.py
    ```
+
+## Database: Docker with TimescaleDB (recommended) or local PostgreSQL
+
+Heart-rate readings (`integration_heart_rate_readings`) are stored in a [TimescaleDB](https://www.tigerdata.com/docs/self-hosted/latest/install) hypertable partitioned by time, with an optional compression policy for readings older than 30 days. TimescaleDB is optional: if the extension is missing, `python -m database.db` prints one warning line, the table stays a plain PostgreSQL table and the whole application works the same.
+
+### Option A: Docker (recommended)
+
+1. Install and start Docker Desktop.
+2. In the project folder make sure `.env` exists (`Copy-Item .env.example .env`) and set the **same password** in `POSTGRES_PASSWORD` and in `DATABASE_URL`. If a local PostgreSQL already uses port 5432, set `POSTGRES_PORT=5433` in `.env` and use port 5433 in `DATABASE_URL`.
+3. Start the database. The first time Docker downloads the image:
+
+   ```powershell
+   docker compose up -d
+   docker compose ps
+   ```
+
+   Wait until the status shows `healthy`. The database `nutrition` is created automatically.
+4. Create the tables and load the foods and exercises:
+
+   ```powershell
+   python -m database.db
+   ```
+
+   Expected last lines: `Database ready. 100 foods and 30 exercises loaded.` and `Heart-rate readings: TimescaleDB hypertable`.
+5. Check that the hypertable exists:
+
+   ```powershell
+   docker compose exec db psql -U postgres -d nutrition -c "SELECT hypertable_name, num_dimensions, compression_enabled FROM timescaledb_information.hypertables;"
+   ```
+
+   The result must list `integration_heart_rate_readings`.
+6. For the tests, create the test database once (see [Testing](#testing)):
+
+   ```powershell
+   docker compose exec db createdb -U postgres nutrition_test
+   $env:TEST_DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/nutrition_test"
+   python -m pytest tests -q
+   ```
+
+   Use the same password and port as in `DATABASE_URL`. If `TEST_DATABASE_URL` points to another server (for example a local PostgreSQL without TimescaleDB), the tests in `tests/test_timescaledb.py` are skipped.
+
+Stop the database with `docker compose down` (data is kept in a Docker volume). `docker compose down -v` also deletes the data.
+
+### Option B: local PostgreSQL with the TimescaleDB extension
+
+1. Install PostgreSQL and the matching TimescaleDB version, following the [official install guide](https://www.tigerdata.com/docs/self-hosted/latest/install) for your system.
+2. Find `postgresql.conf` with `psql -d postgres -c "SHOW config_file;"`, set `shared_preload_libraries = 'timescaledb'` (keep other libraries, comma separated) and restart PostgreSQL. Without this line the extension cannot be used.
+3. Create the database (`CREATE DATABASE nutrition;`), fill `.env` and run `python -m database.db`.
+
+### Option C: PostgreSQL without TimescaleDB
+
+Everything works as before. `python -m database.db` prints this warning once and keeps heart-rate readings in a plain table:
+
+```text
+Warning: TimescaleDB is not available (...). Heart-rate readings stay in a plain PostgreSQL table; everything else works the same.
+```
 
 ## Google AI Studio API Key
 
@@ -126,7 +182,7 @@ register -> log in -> profile -> goal -> describe a meal to the AI -> confirm ->
 
 ## Requirements
 
-Python, PostgreSQL, a Google AI Studio API key for AI meal logging, and the dependencies in `requirements.txt`. Python 3.13 was used in the Windows development environment; other versions/platforms have not been verified here.
+Python, PostgreSQL (TimescaleDB is optional; Docker is the easiest way to get it), a Google AI Studio API key for AI meal logging, and the dependencies in `requirements.txt`. Python 3.13 was used in the Windows development environment; other versions/platforms have not been verified here.
 
 ## Setup (Windows PowerShell)
 
@@ -211,7 +267,7 @@ nutrition_app/
 python -m pytest -v
 ```
 
-Database tests require `TEST_DATABASE_URL` pointing to a dedicated disposable test database, never the main database. Without it, database tests may be skipped. Review the test fixtures before enabling database tests.
+Database tests require `TEST_DATABASE_URL` pointing to a dedicated disposable test database, never the main database. Without it, database tests may be skipped. The tests in `tests/test_timescaledb.py` that need the TimescaleDB extension are skipped when the test database server does not have it. Review the test fixtures before enabling database tests.
 
 Manual dashboard checks (use a test account): register/login/logout; verify separate accounts cannot see each other's meals; search foods; analyse a meal with explicit grams and another with missing grams; review ambiguous/unknown foods; cancel without saving; confirm and check history and charts; edit profile and goals; export CSV. Check the Today/Last 7 days/Last 30 days/All time filters. The web dashboard uses Europe/Berlin dates.
 

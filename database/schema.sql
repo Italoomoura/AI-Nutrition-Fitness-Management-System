@@ -248,7 +248,8 @@ CREATE TABLE IF NOT EXISTS integration_weight_log (
 );
 CREATE INDEX IF NOT EXISTS idx_weight_log_user_day ON integration_weight_log (user_id, logged_on);
 
--- A plain table here; T30 turns it into a TimescaleDB hypertable when the extension exists.
+-- A plain table here; setup() in database/db.py turns it into a TimescaleDB hypertable when the extension is
+-- available (T30). Without the extension it simply stays a plain table.
 CREATE TABLE IF NOT EXISTS integration_heart_rate_readings (
     user_id INTEGER     NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     ts      TIMESTAMPTZ NOT NULL,
