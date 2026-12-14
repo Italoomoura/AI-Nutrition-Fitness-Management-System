@@ -1,0 +1,205 @@
+"""Synthetic users with meals and a weight history (T31).
+
+    python -m synthetic.generate --users 50 --days 180 --seed 42
+    python -m synthetic.generate --users 50 --days 180 --seed 42 --reset      (delete synthetic data first)
+    python -m synthetic.generate --users 0 --reset                            (only delete synthetic data)
+
+The simulation is in synthetic/model.py. This file writes it to PostgreSQL:
+
+* users (is_synthetic = TRUE, unusable random password hashes) and user_profiles with a target weight;
+* one staging_records row per user and day (MEAL, already PROCESSED, raw_text 'synthetic'). A row inserted as
+  PROCESSED does not fire the staging trigger, which would be too slow for bulk data;
+* integration_meals with ONE set-based INSERT ... SELECT that uses the same formula as the stored procedure
+  (ROUND(value * quantity_g / serving_size_g, 2));
+* one integration_weight_log row per user and day.
+
+Everything happens in one transaction: it is complete or nothing is written.
+Use --end-date to repeat a run exactly (the default end date is yesterday, and weekends depend on the date).
+"""
+import argparse
+import csv
+import json
+import os
+import sys
+import time
+from datetime import date, datetime, timedelta, timezone
+
+import psycopg
+from psycopg.rows import tuple_row
+
+import config
+from nutrition.etl import DATASET_PATH
+from synthetic.model import simulate
+
+PLAN_TABLE = "synthetic_meal_plan"
+
+
+def _fetch(conn, query, params=None):
+    """All rows of a query as tuples (the connection may use dict rows, like the test fixture)."""
+    with conn.cursor(row_factory=tuple_row) as cur:
+        return cur.execute(query, params).fetchall()
+
+
+def random_password_hash():
+    """A hash in the format of database.db.hash_password that no password matches (nobody knows the secret)."""
+    return f"{os.urandom(16).hex()}${os.urandom(64).hex()}"
+
+
+def load_foods(conn, csv_path=DATASET_PATH):
+    """Foods from the database with their category (the category is only in the CSV, matched by food_id)."""
+    with open(csv_path, encoding="utf-8-sig", newline="") as file:
+        categories = {int(row["food_id"]): row.get("category") for row in csv.DictReader(file)}
+    rows = _fetch(conn, "SELECT food_id, serving_size_g, calories_kcal FROM integration_food_items")
+    foods = [{"food_id": r[0], "serving_size_g": r[1], "calories_kcal": r[2], "category": categories.get(r[0])}
+             for r in rows]
+    if not foods:
+        raise SystemExit("integration_food_items is empty. Run python -m database.db first.")
+    return [f for f in foods if f["category"]]
+
+
+def reset(conn):
+    """Delete the synthetic users and everything that belongs to them. Returns the number of users deleted."""
+    return conn.execute("DELETE FROM users WHERE is_synthetic").rowcount
+
+
+def _utc(day, minute):
+    return datetime(day.year, day.month, day.day, tzinfo=timezone.utc) + timedelta(minutes=int(minute))
+
+
+def generate(conn, users=50, days=180, seed=42, end_date=None, do_reset=False):
+    """Write the synthetic data and return a summary dict. conn: psycopg connection (tuple rows)."""
+    end_date = end_date or date.today() - timedelta(days=1)
+    if end_date > date.today():
+        raise ValueError("end_date must not be in the future.")
+    started = time.perf_counter()
+    foods = load_foods(conn)
+
+    deleted = 0
+    with conn.transaction():
+        if do_reset:
+            deleted = reset(conn)
+        if users == 0:
+            return {"users": 0, "deleted_users": deleted, "seconds": time.perf_counter() - started}
+        if _fetch(conn, "SELECT EXISTS (SELECT 1 FROM users WHERE is_synthetic)")[0][0]:
+            raise SystemExit("Synthetic users already exist. Add --reset to delete them and generate again.")
+        sim = simulate(foods, users, days, seed, end_date)
+        _write(conn, sim)
+    summary = summarize(sim)
+    summary.update({"deleted_users": deleted, "seconds": time.perf_counter() - started})
+    return summary
+
+
+def _write(conn, sim):
+    n_users, n_days = len(sim.users), len(sim.days)
+    first_day = sim.days[0]
+    rows = _fetch(
+        conn,
+        "INSERT INTO users (username, password_hash, is_synthetic, created_at) "
+        "SELECT t.name, t.hash, TRUE, %s FROM unnest(%s::text[], %s::text[]) AS t(name, hash) "
+        "RETURNING username, user_id",
+        (_utc(first_day, 0), [u["username"] for u in sim.users],
+         [random_password_hash() for _ in sim.users]))
+    ids = dict(rows)
+    user_ids = [ids[u["username"]] for u in sim.users]
+
+    with conn.cursor() as cur:
+        with cur.copy("COPY user_profiles (user_id, age, height_cm, weight_kg, activity_level, goal, sex, "
+                      "target_weight_kg) FROM STDIN") as copy:
+            for uid, u in zip(user_ids, sim.users):
+                copy.write_row((uid, u["age"], u["height_cm"], u["weight_kg"], u["activity_level"], u["goal"],
+                                u["sex"], u["target_weight_kg"]))
+
+        # Reserve the staging ids first, so the meals can point to them without reading anything back.
+        staging_ids = [r[0] for r in _fetch(
+            conn, "SELECT nextval(pg_get_serial_sequence('staging_records', 'id')) FROM generate_series(1, %s)",
+            (n_users * n_days,))]
+
+        meals = sim.meals
+        payloads = {}
+        for user, day, food_id, quantity in zip(meals["user"].tolist(), meals["day"].tolist(),
+                                                meals["food_id"].tolist(), meals["quantity_g"].tolist()):
+            payloads.setdefault(user * n_days + day, []).append({"food_id": food_id, "quantity_g": quantity})
+        # Items of one day keep the order of 'ord' because the arrays were built slot by slot.
+        with cur.copy("COPY staging_records (id, user_id, record_type, raw_text, payload, status, created_at, "
+                      "processed_at) FROM STDIN") as copy:
+            for i in range(n_users):
+                for d in range(n_days):
+                    key = i * n_days + d
+                    saved_at = _utc(sim.days[d], sim.last_minute[i, d] + 5)
+                    copy.write_row((staging_ids[key], user_ids[i], "MEAL", "synthetic", json.dumps(payloads[key]),
+                                    "PROCESSED", saved_at, saved_at))
+
+        cur.execute(f"CREATE TEMP TABLE {PLAN_TABLE} (staging_id BIGINT, user_id INTEGER, ord INTEGER, "
+                    "food_id INTEGER, quantity_g NUMERIC(8,2), day DATE, minute INTEGER)")
+        with cur.copy(f"COPY {PLAN_TABLE} FROM STDIN") as copy:
+            for user, day, order, food_id, quantity, minute in zip(
+                    meals["user"].tolist(), meals["day"].tolist(), meals["ord"].tolist(),
+                    meals["food_id"].tolist(), meals["quantity_g"].tolist(), meals["minute"].tolist()):
+                copy.write_row((staging_ids[user * n_days + day], user_ids[user], order, food_id, quantity,
+                                sim.days[day], minute))
+
+        # The same formula as process_staging_record, for all rows at once.
+        cur.execute(f"""
+            INSERT INTO integration_meals (user_id, staging_id, food_id, quantity_g, calories_kcal, protein_g,
+                                           carbohydrates_g, fat_g, fibre_g, consumed_at, created_at)
+            SELECT p.user_id, p.staging_id, f.food_id, p.quantity_g,
+                   ROUND(f.calories_kcal   * p.quantity_g / f.serving_size_g, 2),
+                   ROUND(f.protein_g       * p.quantity_g / f.serving_size_g, 2),
+                   ROUND(f.carbohydrates_g * p.quantity_g / f.serving_size_g, 2),
+                   ROUND(f.fat_g           * p.quantity_g / f.serving_size_g, 2),
+                   ROUND(f.fibre_g         * p.quantity_g / f.serving_size_g, 2),
+                   (p.day + p.minute * INTERVAL '1 minute') AT TIME ZONE 'UTC',
+                   s.created_at
+            FROM {PLAN_TABLE} p
+            JOIN integration_food_items f ON f.food_id = p.food_id
+            JOIN staging_records s ON s.id = p.staging_id
+            ORDER BY p.staging_id, p.ord""")
+        cur.execute(f"DROP TABLE {PLAN_TABLE}")          # explicit: ON COMMIT DROP would wait for the caller's commit
+
+        with cur.copy("COPY integration_weight_log (user_id, logged_on, weight_kg) FROM STDIN") as copy:
+            for i in range(n_users):
+                for d in range(n_days):
+                    copy.write_row((user_ids[i], sim.days[d], float(sim.weights[i, d])))
+
+
+def summarize(sim):
+    """Counts and averages for the console (computed from the simulation, not from the database)."""
+    by_goal, by_level = {}, {}
+    for u in sim.users:
+        by_goal[u["goal"]] = by_goal.get(u["goal"], 0) + 1
+        by_level[u["adherence_level"]] = by_level.get(u["adherence_level"], 0) + 1
+    return {
+        "users": len(sim.users), "days": len(sim.days), "first_day": sim.days[0], "last_day": sim.days[-1],
+        "meal_rows": int(len(sim.meals["user"])), "weight_rows": int(sim.weights.size),
+        "staging_rows": len(sim.users) * len(sim.days), "by_goal": by_goal, "by_level": by_level,
+        "mean_kcal_per_day": float(sim.intake_kcal.mean()),
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Generate synthetic users with meals and weight history.")
+    parser.add_argument("--users", type=int, default=50, help="number of users (0 with --reset only deletes)")
+    parser.add_argument("--days", type=int, default=180, help="days of history per user")
+    parser.add_argument("--seed", type=int, default=42, help="random seed: the same seed gives the same data")
+    parser.add_argument("--end-date", type=date.fromisoformat, default=None, metavar="YYYY-MM-DD",
+                        help="last day of data (default: yesterday)")
+    parser.add_argument("--reset", action="store_true", help="delete the synthetic users and their data first")
+    args = parser.parse_args(argv)
+
+    with psycopg.connect(config.DATABASE_URL) as conn:
+        summary = generate(conn, args.users, args.days, args.seed, args.end_date, args.reset)
+    if summary.get("deleted_users"):
+        print(f"Deleted {summary['deleted_users']} synthetic users and their data.")
+    if summary["users"]:
+        print(f"Synthetic data ready in {summary['seconds']:.1f} s "
+              f"(seed {args.seed}, {summary['first_day']} to {summary['last_day']}).")
+        print(f"users: {summary['users']} | staging rows: {summary['staging_rows']:,} | "
+              f"meal rows: {summary['meal_rows']:,} | weight rows: {summary['weight_rows']:,}")
+        print("goals: " + ", ".join(f"{k} {v}" for k, v in sorted(summary["by_goal"].items())))
+        print("adherence: " + ", ".join(f"{k} {v}" for k, v in sorted(summary["by_level"].items())))
+        print(f"average intake: {summary['mean_kcal_per_day']:.0f} kcal per day")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

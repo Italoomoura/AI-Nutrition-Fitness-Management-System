@@ -33,6 +33,7 @@ nutrition/food_nutrition.csv          Team's 100-food dataset
 database/schema.sql                  Database tables, stored procedure and trigger
 database/db.py                       Database connection, setup, accounts and queries
 analytics/dashboard.py               Pandas and Matplotlib dashboard generation
+synthetic/generate.py                Synthetic users, meals and weight history (python -m synthetic.generate)
 tests/                               Automated pytest tests
 output/                              Generated dashboard images (not committed)
 ```
@@ -135,6 +136,22 @@ Everything works as before. `python -m database.db` prints this warning once and
 ```text
 Warning: TimescaleDB is not available (...). Heart-rate readings stay in a plain PostgreSQL table; everything else works the same.
 ```
+
+## Synthetic data: users, meals and weight (T31)
+
+For demos and tests, one command creates realistic users with a meal log and a daily weight history:
+
+```powershell
+python -m synthetic.generate --users 50 --days 180 --seed 42
+```
+
+* The same `--seed` (and `--end-date`, default yesterday) always gives the same data.
+* Each user has a sex, age (18 to 59), height, start weight, activity level, goal, a target weight that fits the goal and an adherence level (some follow the plan, some do not). Usernames are `synth_0001`, `synth_0002`, ... and every password hash is random, so nobody can log in as a synthetic user.
+* Meals go through the same three layers as real ones: one `staging_records` row per user and day (already `PROCESSED`, so the trigger is not used) and `integration_meals` rows calculated with the same formula as the stored procedure. Weight is one `integration_weight_log` row per user and day, from the energy balance.
+* `--reset` first deletes the synthetic users and their data (users with `is_synthetic = TRUE`). Real users are never touched. `--users 0 --reset` only deletes.
+* 50 users x 180 days take a few seconds.
+
+How the data is made, and three queries to check it, are in [docs/synthetic_data.md](docs/synthetic_data.md).
 
 ## Google AI Studio API Key
 
