@@ -755,6 +755,68 @@ def food_database():
     )
 
 
+# ---------------- EXERCISE HISTORY ----------------
+
+def exercise_history():
+
+    st.title("🏃 Exercise History")
+
+    df = load_exercise_data()
+
+    if df.empty:
+        st.info("No exercise history available.")
+        return
+
+    search = st.text_input(
+        "Search your exercises",
+        key="exercise_history_search"
+    )
+
+    filtered = df[
+        df["exercise_name"].str.contains(
+            search,
+            case=False,
+            regex=False,
+            na=False
+        )
+    ].sort_values(
+        "performed_at",
+        ascending=False
+    )
+
+    columns = {
+        "performed_at": "Date and time (Berlin)",
+        "exercise_name": "Exercise name",
+        "duration_min": "Duration (min)",
+        "calories_burned_kcal": "Estimated calories burned (kcal)"
+    }
+
+    table = filtered[list(columns)].rename(
+        columns=columns
+    )
+
+    table["Date and time (Berlin)"] = (
+        filtered["performed_at"]
+        .dt.strftime("%Y-%m-%d %H:%M:%S %Z")
+    )
+
+    if table.empty:
+        st.info("No exercises match your search.")
+
+    st.dataframe(
+        table,
+        width="stretch",
+        hide_index=True
+    )
+
+    st.download_button(
+        "Download Exercise History (CSV)",
+        table.to_csv(index=False).encode("utf-8"),
+        file_name="exercise_history.csv",
+        mime="text/csv",
+        disabled=table.empty
+    )
+
 # ---------------- AI MEAL LOGGING ----------------
 
 def ai_meal():
@@ -846,6 +908,61 @@ def ai_meal():
         st.rerun()
 
 
+# ---------------- FITNESS ACTIVITY ----------------
+
+def fitness_activity():
+
+    st.title("💪 Fitness Activity")
+
+    st.caption(
+        "Exercise reference table. MET describes the intensity of an activity."
+    )
+
+    with db.connect() as conn:
+        exercises = db.load_exercises(conn)
+
+    st.metric("Available Exercises", len(exercises))
+
+    if not exercises:
+        st.info("No exercises available.")
+        return
+
+    search = st.text_input(
+        "Search exercise",
+        key="fitness_activity_search"
+    )
+
+    df = pd.DataFrame(exercises)
+
+    filtered = df[
+        df["exercise_name"].str.contains(
+            search,
+            case=False,
+            regex=False,
+            na=False
+        )
+    ].copy()
+
+    filtered["met_value"] = pd.to_numeric(
+        filtered["met_value"]
+    )
+
+    columns = {
+        "exercise_id": "Exercise ID",
+        "exercise_name": "Exercise Name",
+        "met_value": "MET Value",
+        "source": "Source"
+    }
+
+    if filtered.empty:
+        st.info("No exercises match your search.")
+
+    st.dataframe(
+        filtered[list(columns)].rename(columns=columns),
+        width="stretch",
+        hide_index=True
+    )
+
 # ---------------- PROFILE AND GOALS ----------------
 
 ACTIVITY = ["sedentary", "light", "moderate", "active", "very_active"]
@@ -910,7 +1027,9 @@ def main():
                 "🏠 Overview",
                 "✨ Log Meal and Activity",
                 "📋 Meal History",
+                "🏃 Exercise History",
                 "🥑 Food Basket",
+                "💪 Fitness Activity",
                 "👤 My Profile",
                 "🎯 Fitness Expectation"
             ]
@@ -938,11 +1057,18 @@ def main():
         elif page == "🎯 Fitness Expectation":
             my_goals()
 
+
         elif page == "📋 Meal History":
             meal_history()
 
+        elif page == "🏃 Exercise History":
+            exercise_history()
+
         elif page == "🥑 Food Basket":
             food_database()
+
+        elif page == "💪 Fitness Activity":
+            fitness_activity()
 
     except Exception:
         st.error("Unable to load data. Check your database connection.")
