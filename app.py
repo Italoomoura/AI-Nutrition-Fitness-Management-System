@@ -446,7 +446,7 @@ def overview():
 
     # Dashboard header
     st.title(
-        f"Nutrition dashboard — {st.session_state.username}"
+        f"Nutrition Entries — {st.session_state.username}"
     )
 
     st.caption(
@@ -502,7 +502,7 @@ def overview():
                 )
                 st.image(path.read_bytes(), width="stretch")
         else:
-            st.info("No meals recorded for this period. Try a longer period.")
+            st.info("No meals and exercise recorded for this period. Try a longer period.")
 
         return
 
@@ -727,7 +727,7 @@ def meal_history():
 
 def food_database():
 
-    st.title("🥑 Food Nutrition Database")
+    st.title("🥑 Food Basket")
 
     with db.connect() as conn:
         foods = db.load_foods(conn)
@@ -758,11 +758,11 @@ def food_database():
 # ---------------- AI MEAL LOGGING ----------------
 
 def ai_meal():
-    st.title("✨ AI Meal Assistant")
-    st.caption("Describe your meal. Only the meal description is sent to Gemini.")
-    with st.form("analyse_meal"):
-        text = st.text_area("What did you eat?", max_chars=2000,
-                            placeholder="I ate 150g banana and 100g apple")
+    st.title("✨ Fitness Assistant")
+    st.caption("Describe your meal and Exercise. Only the meal and activity description is sent to Gemini.")
+    with st.form("analyse_meal and exercise"):
+        text = st.text_area("What did you eat and what is your activity?", max_chars=2000,
+                            placeholder="I ate 150g banana and 100g apple and I ran for 30 minutes.")
         analyse = st.form_submit_button("Analyse Meal")
     if analyse:
         st.session_state.pop("meal_draft", None)
@@ -771,7 +771,7 @@ def ai_meal():
             st.warning("Enter a meal description.")
         else:
             try:
-                with st.spinner("Analysing meal..."):
+                with st.spinner("Analysing meal and exercise..."):
                     items = assistant.extract_foods(text.strip())
                 if items:
                     st.session_state.meal_revision = st.session_state.get("meal_revision", 0) + 1
@@ -873,7 +873,7 @@ def my_profile():
 
 
 def my_goals():
-    st.title("🎯 My Goals")
+    st.title("🎯 Fitness Expectation")
     with db.connect() as conn:
         profile = db.get_profile(conn, st.session_state.user_id)
     options = [None] + list(GOALS)
@@ -908,11 +908,11 @@ def main():
             "Navigation",
             [
                 "🏠 Overview",
-                "✨ AI Log Meal",
+                "✨ Log Meal and Activity",
                 "📋 Meal History",
-                "🥑 Food Database",
+                "🥑 Food Basket",
                 "👤 My Profile",
-                "🎯 My Goals"
+                "🎯 Fitness Expectation"
             ]
         )
 
@@ -929,19 +929,19 @@ def main():
         if page == "🏠 Overview":
             overview()
 
-        elif page == "✨ AI Log Meal":
+        elif page == "✨ Log Meal and Activity":
             ai_meal()
 
         elif page == "👤 My Profile":
             my_profile()
 
-        elif page == "🎯 My Goals":
+        elif page == "🎯 Fitness Expectation":
             my_goals()
 
         elif page == "📋 Meal History":
             meal_history()
 
-        elif page == "🥑 Food Database":
+        elif page == "🥑 Food Basket":
             food_database()
 
     except Exception:
