@@ -1,4 +1,4 @@
-"""Synthetic users with meals and a weight history (T31).
+"""Synthetic users with meals, a weight history and exercise sessions.
 
     python -m synthetic.generate --users 50 --days 180 --seed 42
     python -m synthetic.generate --users 50 --days 180 --seed 42 --reset      (delete synthetic data first)
@@ -11,7 +11,12 @@ The simulation is in synthetic/model.py. This file writes it to PostgreSQL:
   PROCESSED does not fire the staging trigger, which would be too slow for bulk data;
 * integration_meals with ONE set-based INSERT ... SELECT that uses the same formula as the stored procedure
   (ROUND(value * quantity_g / serving_size_g, 2));
-* one integration_weight_log row per user and day.
+* one integration_weight_log row per user and day;
+* exercise sessions (T32): one staging_records row per user and day with a session (EXERCISE, PROCESSED, payload
+  [{"exercise_id", "duration_min"}]) and ONE set-based INSERT ... SELECT into integration_exercises. The calories burned
+  are ROUND(MET * weight_kg_used * duration_min / 60, 2) with the weight of THAT day from integration_weight_log
+  (rounded to 1 decimal, as the column weight_kg_used stores it), the rule of process_staging_record (T17).
+  performed_at is the start of the session and duration_min its length, which is what the heart-rate data (T33) needs.
 
 Everything happens in one transaction: it is complete or nothing is written.
 Use --end-date to repeat a run exactly (the default end date is yesterday, and weekends depend on the date).
@@ -32,6 +37,7 @@ from nutrition.etl import DATASET_PATH
 from synthetic.model import simulate
 
 PLAN_TABLE = "synthetic_meal_plan"
+EXERCISE_PLAN_TABLE = "synthetic_exercise_plan"
 
 
 def _fetch(conn, query, params=None):
@@ -57,6 +63,14 @@ def load_foods(conn, csv_path=DATASET_PATH):
     return [f for f in foods if f["category"]]
 
 
+def load_exercise_ids(conn):
+    """The exercises of the reference table (integration_exercise_items)."""
+    ids = [r[0] for r in _fetch(conn, "SELECT exercise_id FROM integration_exercise_items ORDER BY exercise_id")]
+    if not ids:
+        raise SystemExit("integration_exercise_items is empty. Run python -m database.db first.")
+    return ids
+
+
 def reset(conn):
     """Delete the synthetic users and everything that belongs to them. Returns the number of users deleted."""
     return conn.execute("DELETE FROM users WHERE is_synthetic").rowcount
@@ -73,6 +87,7 @@ def generate(conn, users=50, days=180, seed=42, end_date=None, do_reset=False):
         raise ValueError("end_date must not be in the future.")
     started = time.perf_counter()
     foods = load_foods(conn)
+    exercise_ids = load_exercise_ids(conn)
 
     deleted = 0
     with conn.transaction():
@@ -82,7 +97,7 @@ def generate(conn, users=50, days=180, seed=42, end_date=None, do_reset=False):
             return {"users": 0, "deleted_users": deleted, "seconds": time.perf_counter() - started}
         if _fetch(conn, "SELECT EXISTS (SELECT 1 FROM users WHERE is_synthetic)")[0][0]:
             raise SystemExit("Synthetic users already exist. Add --reset to delete them and generate again.")
-        sim = simulate(foods, users, days, seed, end_date)
+        sim = simulate(foods, users, days, seed, end_date, exercise_ids)
         _write(conn, sim)
     summary = summarize(sim)
     summary.update({"deleted_users": deleted, "seconds": time.perf_counter() - started})
@@ -161,6 +176,54 @@ def _write(conn, sim):
                 for d in range(n_days):
                     copy.write_row((user_ids[i], sim.days[d], float(sim.weights[i, d])))
 
+        _write_sessions(conn, cur, sim, user_ids)
+
+
+def _write_sessions(conn, cur, sim, user_ids):
+    """Staging rows and integration_exercises for the sessions. The weight log must already be written."""
+    sessions = sim.sessions
+    n = len(sessions["user"])
+    if n == 0:
+        return
+    users, days = sessions["user"].tolist(), sessions["day"].tolist()
+    exercises, minutes = sessions["exercise_id"].tolist(), sessions["duration_min"].tolist()
+    starts = sessions["minute"].tolist()
+    staging_ids = [r[0] for r in _fetch(
+        conn, "SELECT nextval(pg_get_serial_sequence('staging_records', 'id')) FROM generate_series(1, %s)", (n,))]
+
+    with cur.copy("COPY staging_records (id, user_id, record_type, raw_text, payload, status, created_at, "
+                  "processed_at) FROM STDIN") as copy:
+        for sid, user, day, exercise, duration, start in zip(staging_ids, users, days, exercises, minutes, starts):
+            saved_at = _utc(sim.days[day], start + duration + 5)          # logged 5 minutes after the session
+            copy.write_row((sid, user_ids[user], "EXERCISE", "synthetic",
+                            json.dumps([{"exercise_id": exercise, "duration_min": duration}]),
+                            "PROCESSED", saved_at, saved_at))
+
+    cur.execute(f"CREATE TEMP TABLE {EXERCISE_PLAN_TABLE} (staging_id BIGINT, user_id INTEGER, exercise_id INTEGER, "
+                "duration_min NUMERIC(7,2), day DATE, minute INTEGER)")
+    with cur.copy(f"COPY {EXERCISE_PLAN_TABLE} FROM STDIN") as copy:
+        for sid, user, day, exercise, duration, start in zip(staging_ids, users, days, exercises, minutes, starts):
+            copy.write_row((sid, user_ids[user], exercise, duration, sim.days[day], start))
+
+    # The rule of process_staging_record: ROUND(MET * weight_kg * duration_min / 60, 2). The weight is the one logged
+    # on the day of the session, rounded to the 1 decimal that weight_kg_used stores (the calories use the stored value).
+    cur.execute(f"""
+        INSERT INTO integration_exercises (user_id, staging_id, exercise_id, duration_min, weight_kg_used,
+                                           calories_burned_kcal, performed_at, created_at)
+        SELECT p.user_id, p.staging_id, p.exercise_id, p.duration_min, w.used,
+               ROUND(x.met_value * w.used * p.duration_min / 60, 2),
+               (p.day + p.minute * INTERVAL '1 minute') AT TIME ZONE 'UTC',
+               s.created_at
+        FROM {EXERCISE_PLAN_TABLE} p
+        JOIN integration_exercise_items x ON x.exercise_id = p.exercise_id
+        JOIN integration_weight_log l ON l.user_id = p.user_id AND l.logged_on = p.day
+        CROSS JOIN LATERAL (SELECT ROUND(l.weight_kg, 1) AS used) w
+        JOIN staging_records s ON s.id = p.staging_id
+        ORDER BY p.staging_id""")
+    if cur.rowcount != n:
+        raise RuntimeError(f"Expected {n} exercise rows but wrote {cur.rowcount}: a session has no weight or exercise.")
+    cur.execute(f"DROP TABLE {EXERCISE_PLAN_TABLE}")
+
 
 def summarize(sim):
     """Counts and averages for the console (computed from the simulation, not from the database)."""
@@ -171,13 +234,13 @@ def summarize(sim):
     return {
         "users": len(sim.users), "days": len(sim.days), "first_day": sim.days[0], "last_day": sim.days[-1],
         "meal_rows": int(len(sim.meals["user"])), "weight_rows": int(sim.weights.size),
-        "staging_rows": len(sim.users) * len(sim.days), "by_goal": by_goal, "by_level": by_level,
+        "staging_rows": len(sim.users) * len(sim.days), "sessions": int(len(sim.sessions["user"])), "by_goal": by_goal, "by_level": by_level,
         "mean_kcal_per_day": float(sim.intake_kcal.mean()),
     }
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Generate synthetic users with meals and weight history.")
+    parser = argparse.ArgumentParser(description="Generate synthetic users with meals, weight history and exercise.")
     parser.add_argument("--users", type=int, default=50, help="number of users (0 with --reset only deletes)")
     parser.add_argument("--days", type=int, default=180, help="days of history per user")
     parser.add_argument("--seed", type=int, default=42, help="random seed: the same seed gives the same data")
@@ -195,6 +258,7 @@ def main(argv=None):
               f"(seed {args.seed}, {summary['first_day']} to {summary['last_day']}).")
         print(f"users: {summary['users']} | staging rows: {summary['staging_rows']:,} | "
               f"meal rows: {summary['meal_rows']:,} | weight rows: {summary['weight_rows']:,}")
+        print(f"exercise sessions: {summary['sessions']:,} (one EXERCISE staging row each)")
         print("goals: " + ", ".join(f"{k} {v}" for k, v in sorted(summary["by_goal"].items())))
         print("adherence: " + ", ".join(f"{k} {v}" for k, v in sorted(summary["by_level"].items())))
         print(f"average intake: {summary['mean_kcal_per_day']:.0f} kcal per day")

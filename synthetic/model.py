@@ -18,6 +18,14 @@ Model, one day at a time for all users:
    per kg of body weight is only an approximation. A small process noise is added; the logged weight is the
    morning weight plus measurement noise (sd 0.25 kg).
 
+4. Exercise. Every 7-day block, a user does 0 to 5 sessions on different days. How many depends on the
+   activity level (SESSIONS_PER_WEEK: sedentary about 0.7, light 1.5, moderate 2.6, active 3.6, very active 4.2 on
+   average). Each user has 3 favourite exercises (chosen from the exercise table) and picks one of them for each
+   session. A session lasts 20 to 90 minutes (steps of 5) and starts between 06:00 and 20:00 UTC. At most one
+   session a day. The calories burned are NOT simulated: generate.py calculates them in SQL with the weight of that
+   day (MET x weight x minutes / 60). The sessions use their own random generator (seed and 32), so adding exercise
+   did not change a single meal or weight of the T31 data.
+
 All times are UTC between 06:00 and 20:59, so the UTC day and the Europe/Berlin day are the same day.
 """
 from dataclasses import dataclass
@@ -36,6 +44,19 @@ ADHERENCE_LEVELS = {                    # level: (probability among users, range
     "low": (0.25, (0.30, 0.50)),
 }
 MIN_WEIGHT_KG, MAX_WEIGHT_KG = 40.0, 200.0
+# Exercise: chance of 0, 1, 2, 3, 4 or 5 sessions in a week, for each activity level.
+SESSIONS_PER_WEEK = {
+    "sedentary": (0.50, 0.35, 0.12, 0.03, 0.00, 0.00),
+    "light": (0.15, 0.35, 0.35, 0.12, 0.03, 0.00),
+    "moderate": (0.03, 0.12, 0.30, 0.35, 0.15, 0.05),
+    "active": (0.00, 0.03, 0.12, 0.30, 0.35, 0.20),
+    "very_active": (0.00, 0.00, 0.05, 0.15, 0.35, 0.45),
+}
+FAVOURITES = 3                                  # exercises each user chooses from
+FAVOURITE_CHANCE = (0.5, 0.3, 0.2)
+SESSION_MINUTES = (20, 90)                      # duration range, in steps of 5
+SESSION_START = (6 * 60, 20 * 60)               # start minute of the day (UTC)
+EXERCISE_STREAM = 32                            # second number of the random generator of the sessions
 OFF_PLAN_FACTOR = {"lose_weight": (1.00, 1.30), "gain_muscle": (0.85, 1.05), "maintain": (0.90, 1.20)}
 WEEKDAY_FACTOR = 0.96                    # weekdays eat a little less to pay for the weekend (weekend mean is 1.10)
 
@@ -68,6 +89,7 @@ class Simulation:
     meals: dict         # flat arrays: user, day, ord (position in the day), slot (0 breakfast, 1 lunch, 2 snack,
                         # 3 dinner), food_id, quantity_g, minute
     last_minute: np.ndarray     # (users, days) minute of the last meal of the day
+    sessions: dict = None       # flat arrays sorted by user, day: user, day, exercise_id, duration_min, minute (start)
 
 
 def maintenance_kcal(weight, height, age, sex_constant, factor):
@@ -163,8 +185,44 @@ def _day_meals(rng, food_id, kcal_per_g, groups, planned):
     return {k: np.concatenate(v) for k, v in rows.items()}, intake, last_minute
 
 
-def simulate(foods, users=50, days=180, seed=42, end_date=None):
-    """Simulate users x days. foods: list of dicts (food_id, category, serving_size_g, calories_kcal)."""
+def _simulate_sessions(seed, activity, days, exercise_ids):
+    """Exercise sessions of all users. activity: index into ACTIVITY_LEVELS per user. One session at most per day."""
+    n = len(activity)
+    empty = {key: np.zeros(0, dtype=int) for key in ("user", "day", "exercise_id", "duration_min", "minute")}
+    if len(exercise_ids) == 0:
+        return empty
+    rng = np.random.default_rng([seed, EXERCISE_STREAM])
+    ids = np.array(sorted(int(i) for i in exercise_ids))
+    k = min(FAVOURITES, len(ids))
+    favourites = np.argsort(rng.random((n, len(ids))), axis=1)[:, :k]          # k different exercises per user
+    chance = np.array(FAVOURITE_CHANCE[:k]) / sum(FAVOURITE_CHANCE[:k])
+    cumulative = np.cumsum(np.array([SESSIONS_PER_WEEK[name] for name in ACTIVITY_LEVELS]), axis=1)[activity]
+
+    parts = []
+    for first in range(0, days, 7):
+        block = min(7, days - first)
+        count = np.minimum((rng.random(n)[:, None] > cumulative).sum(axis=1), block)
+        order = np.argsort(rng.random((n, block)), axis=1)                     # a random order of the days
+        for j in range(5):
+            users = np.flatnonzero(count > j)
+            if len(users) == 0:
+                continue
+            pick = favourites[users, rng.choice(k, size=len(users), p=chance)]
+            parts.append({
+                "user": users, "day": first + order[users, j], "exercise_id": ids[pick],
+                "duration_min": 5 * rng.integers(SESSION_MINUTES[0] // 5, SESSION_MINUTES[1] // 5 + 1, len(users)),
+                "minute": rng.integers(SESSION_START[0], SESSION_START[1] + 1, len(users)),
+            })
+    if not parts:
+        return empty
+    rows = {key: np.concatenate([part[key] for part in parts]) for key in empty}
+    sort = np.lexsort((rows["day"], rows["user"]))
+    return {key: value[sort] for key, value in rows.items()}
+
+
+def simulate(foods, users=50, days=180, seed=42, end_date=None, exercise_ids=()):
+    """Simulate users x days. foods: list of dicts (food_id, category, serving_size_g, calories_kcal).
+    exercise_ids: the exercises sessions can use (none = no sessions)."""
     if users < 1 or days < 1:
         raise ValueError("users and days must be at least 1.")
     end_date = end_date or date.today() - timedelta(days=1)
@@ -219,4 +277,5 @@ def simulate(foods, users=50, days=180, seed=42, end_date=None):
             "target_weight_kg": float(u["target"][i]),
             "weight_kg": round(float(weights[i, -1]), 1),          # the profile shows the latest weight
         })
-    return Simulation(day_list, profiles, weights, planned_kcal, intake_kcal, meals, last_minute)
+    sessions = _simulate_sessions(seed, u["activity"], days, exercise_ids)
+    return Simulation(day_list, profiles, weights, planned_kcal, intake_kcal, meals, last_minute, sessions)
