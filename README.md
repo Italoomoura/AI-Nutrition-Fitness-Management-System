@@ -199,6 +199,7 @@ register -> log in -> profile -> goal -> describe a meal to the AI -> confirm ->
 - PostgreSQL-based nutrition calculation and storage.
 - Interactive calorie charts, macro energy distribution, date filters, searchable food database and CSV history export.
 - Off-white dashboard theme and original PNG dashboard in the terminal workflow.
+- Goal ETA baseline (`prediction/goal_eta.py`): weeks to the target weight from the energy balance (about 7700 kcal per kg, a rough approximation, no model), with a warning below 1200 kcal per day. It is a general estimate, not medical advice.
 
 ## Requirements
 
