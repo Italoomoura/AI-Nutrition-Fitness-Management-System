@@ -1,9 +1,11 @@
-# Synthetic data (T31 users, meals and weight; T32 exercise)
+# Synthetic data (T31 users, meals and weight; T32 exercise; T33 heart rate)
 
 ```powershell
 python -m synthetic.generate --users 50 --days 180 --seed 42            # create
 python -m synthetic.generate --users 50 --days 180 --seed 42 --reset    # delete the synthetic data, then create again
 python -m synthetic.generate --users 0 --reset                          # only delete
+python -m synthetic.generate --users 1000 --days 180 --seed 42          # the big demo set (about 7.3 million heart-rate rows)
+python -m synthetic.generate --users 50 --no-heart-rate                 # skip the heart-rate readings
 ```
 
 `--end-date YYYY-MM-DD` sets the last day of data (default: yesterday, so there are no future dates). Use it to repeat a run
@@ -19,7 +21,11 @@ exactly, because weekends depend on the date. Without `--reset`, the command sto
 | `integration_meals` | one per food eaten, 2 to 4 meals a day |
 | `integration_weight_log` | one per user and day |
 | `staging_records` (T32) | one per user and day with a session: `EXERCISE`, `PROCESSED`, `raw_text = 'synthetic'`, payload `[{"exercise_id", "duration_min"}]` |
+| `integration_heart_rate_readings` (T33) | rest: one reading per hour, all day; exercise: one reading per minute during every session. `context` is `rest` or `exercise` |
 | `integration_exercises` (T32) | one per session: `performed_at` is the start, `duration_min` the length, `weight_kg_used` the weight of that day |
+
+Heart-rate readings are plain numbers (no AI step, no staging row), so they go straight to `integration_heart_rate_readings`. They are
+loaded with one binary `COPY` built from NumPy arrays, 50 users at a time, never row by row.
 
 A staging row inserted as `PROCESSED` does not fire the trigger, so nothing runs row by row. The `integration_meals`
 rows are written with one `INSERT ... SELECT` using the formula of the stored procedure,
@@ -48,6 +54,15 @@ the session (from `integration_weight_log`, 1 decimal, as `weight_kg_used` store
   90 minutes (steps of 5) and starts between 06:00 and 20:00 UTC. The sessions use their own random generator (`[seed, 32]`), so the meals and
   the weights of the same seed are exactly the same as before T32. The calories burned are not simulated: they are calculated in SQL.
 
+* **Heart rate (T33, `synthetic/heart_rate.py`).** *Rest:* one reading per hour at a fixed minute of the hour for each user. The level is the user's
+  resting heart rate (72 sedentary, 69 light, 66 moderate, 62 active, 58 very active, +0.1 bpm per year above age 35, a personal difference of sd 3,
+  kept between 54 and 80) plus a day and night curve (the lowest value at 02:00 to 04:00 Europe/Berlin time, 8 to 10 bpm below the daytime level),
+  a small effect of the day, a recovery bump of up to 12 bpm after a workout and noise (sd 2.2). *Exercise:* one reading per minute from `performed_at`
+  for `duration_min` minutes. The heart rate rises from the resting level to rest + (maximum - rest) x intensity in about 3 minutes, where the intensity
+  is 0.20 + 0.062 x MET (0.34 for MET 2.3, 0.81 for MET 9.8), and falls a little in the last two minutes. The maximum is **220 - age, a rough approximation**.
+  Readings are always between 40 and 200 bpm and at least 1 bpm below the maximum. 1 reading in 100 is missing (the row is simply not there; `bpm` is NOT NULL).
+  Rest readings inside a workout are not made. The random numbers of each user come from their own generator (`[seed, 33, user]`).
+
 Maintenance uses the weight of that day, so the same plan loses weight more slowly as the user gets lighter.
 
 ## Check the result
@@ -71,7 +86,24 @@ SELECT p.activity_level, count(DISTINCT u.user_id) AS users, count(e.entry_id) A
 FROM users u JOIN user_profiles p USING (user_id) LEFT JOIN integration_exercises e ON e.user_id = u.user_id
 WHERE u.is_synthetic GROUP BY p.activity_level
 ORDER BY array_position(ARRAY['sedentary','light','moderate','active','very_active'], p.activity_level::text);
+
+-- 5. heart-rate readings: rows, range and average by context
+SELECT context, count(*) AS readings, min(bpm), max(bpm), round(avg(bpm), 1) AS avg_bpm
+FROM integration_heart_rate_readings WHERE user_id IN (SELECT user_id FROM users WHERE is_synthetic) GROUP BY context;
+
+-- 6. average bpm per day (needs the TimescaleDB extension)
+SELECT time_bucket('1 day', ts) AS day, round(avg(bpm), 1) AS avg_bpm
+FROM integration_heart_rate_readings GROUP BY 1 ORDER BY 1 DESC LIMIT 7;
 ```
+
+## Size
+
+| Users x days | Heart-rate rows | Load of the readings | Whole run | Disk (before compression) |
+|---|---|---|---|---|
+| 50 x 180 | about 360,000 | about 4 s | about 8 s | about 40 MB |
+| 1000 x 180 | about 7.3 million | about 70 s | about 2.5 minutes, 750 MB of memory | about 770 MB |
+
+(Measured on a 2-core cloud machine; a laptop is similar.) `--reset` of the 1000 users takes about 17 s.
 
 ## Tests
 
@@ -81,3 +113,7 @@ meal rows, a sample of 20 rows against `nutrition/etl.py`, the same totals for t
 users and that 50 users x 180 days finish in under two minutes. The T32 tests check the sessions per week (0 to 5, never two on a day, more
 for a higher activity level), the staging rule, that every calories value equals `nutrition/etl.py::calculate_burned` with the stored weight of
 that day, that a sample of 20 rows gives the same calories through the real stored procedure, the start time and duration, and `--reset`.
+`tests/test_synthetic_heart_rate.py` (T33): bpm between 40 and 200 and below 220 - age, exercise higher than rest, one rest reading an hour and none inside a
+workout, one exercise reading a minute, the night dip, the resting level by activity level and age, a harder exercise gives a higher heart rate, the
+warm-up, about 1% missing, the 7 to 10 million projection, the summer time rule against the time zone database, and (with a database) that the rows are
+exactly the ones of the model, the contexts, `time_bucket` on the hypertable, 50 users in under 2 minutes, `--reset` and that the batch size changes nothing.

@@ -1,4 +1,4 @@
-"""Synthetic users with meals, a weight history and exercise sessions.
+"""Synthetic users with meals, a weight history, exercise sessions and heart-rate readings (T31, T32, T33).
 
     python -m synthetic.generate --users 50 --days 180 --seed 42
     python -m synthetic.generate --users 50 --days 180 --seed 42 --reset      (delete synthetic data first)
@@ -16,7 +16,11 @@ The simulation is in synthetic/model.py. This file writes it to PostgreSQL:
   [{"exercise_id", "duration_min"}]) and ONE set-based INSERT ... SELECT into integration_exercises. The calories burned
   are ROUND(MET * weight_kg_used * duration_min / 60, 2) with the weight of THAT day from integration_weight_log
   (rounded to 1 decimal, as the column weight_kg_used stores it), the rule of process_staging_record (T17).
-  performed_at is the start of the session and duration_min its length, which is what the heart-rate data (T33) needs.
+  performed_at is the start of the session and duration_min its length, which is what the heart-rate data (T33) needs;
+* heart-rate readings (T33, synthetic/heart_rate.py): one reading per hour all day plus one per minute during every
+  session, in integration_heart_rate_readings (context 'rest' or 'exercise'). About 7.5 million rows for 1000 users and
+  180 days. They are loaded with a binary COPY built from NumPy arrays, 50 users at a time, never row by row.
+  Use --no-heart-rate to skip them.
 
 Everything happens in one transaction: it is complete or nothing is written.
 Use --end-date to repeat a run exactly (the default end date is yesterday, and weekends depend on the date).
@@ -25,19 +29,25 @@ import argparse
 import csv
 import json
 import os
+import struct
 import sys
 import time
 from datetime import date, datetime, timedelta, timezone
 
+import numpy as np
 import psycopg
 from psycopg.rows import tuple_row
 
 import config
 from nutrition.etl import DATASET_PATH
+from synthetic.heart_rate import heart_rate_for_user
 from synthetic.model import simulate
 
 PLAN_TABLE = "synthetic_meal_plan"
 EXERCISE_PLAN_TABLE = "synthetic_exercise_plan"
+HEART_RATE_TABLE = "integration_heart_rate_readings"
+HEART_RATE_BATCH_USERS = 50                       # users per batch: about 400,000 rows, 15 MB, written at once
+POSTGRES_EPOCH_SECONDS = 946684800                # 2000-01-01 00:00:00 UTC in Unix seconds (the zero of a binary timestamptz)
 
 
 def _fetch(conn, query, params=None):
@@ -71,6 +81,11 @@ def load_exercise_ids(conn):
     return ids
 
 
+def load_exercise_met(conn):
+    """{exercise_id: MET} from the reference table (the heart rate rises with the MET value)."""
+    return {int(r[0]): float(r[1]) for r in _fetch(conn, "SELECT exercise_id, met_value FROM integration_exercise_items")}
+
+
 def reset(conn):
     """Delete the synthetic users and everything that belongs to them. Returns the number of users deleted."""
     return conn.execute("DELETE FROM users WHERE is_synthetic").rowcount
@@ -80,7 +95,7 @@ def _utc(day, minute):
     return datetime(day.year, day.month, day.day, tzinfo=timezone.utc) + timedelta(minutes=int(minute))
 
 
-def generate(conn, users=50, days=180, seed=42, end_date=None, do_reset=False):
+def generate(conn, users=50, days=180, seed=42, end_date=None, do_reset=False, heart_rate=True):
     """Write the synthetic data and return a summary dict. conn: psycopg connection (tuple rows)."""
     end_date = end_date or date.today() - timedelta(days=1)
     if end_date > date.today():
@@ -98,13 +113,15 @@ def generate(conn, users=50, days=180, seed=42, end_date=None, do_reset=False):
         if _fetch(conn, "SELECT EXISTS (SELECT 1 FROM users WHERE is_synthetic)")[0][0]:
             raise SystemExit("Synthetic users already exist. Add --reset to delete them and generate again.")
         sim = simulate(foods, users, days, seed, end_date, exercise_ids)
-        _write(conn, sim)
+        readings = _write(conn, sim, seed, heart_rate)
     summary = summarize(sim)
+    summary.update(readings)
     summary.update({"deleted_users": deleted, "seconds": time.perf_counter() - started})
     return summary
 
 
-def _write(conn, sim):
+def _write(conn, sim, seed=42, heart_rate=True):
+    """Write everything. Returns the heart-rate row counts."""
     n_users, n_days = len(sim.users), len(sim.days)
     first_day = sim.days[0]
     rows = _fetch(
@@ -177,6 +194,53 @@ def _write(conn, sim):
                     copy.write_row((user_ids[i], sim.days[d], float(sim.weights[i, d])))
 
         _write_sessions(conn, cur, sim, user_ids)
+        if not heart_rate:
+            return {"heart_rate_rows": 0, "heart_rate_rest": 0, "heart_rate_exercise": 0, "heart_rate_seconds": 0.0}
+        return _write_heart_rate(conn, cur, sim, user_ids, seed)
+
+
+def _binary_rows(user_id, seconds, bpm, context):
+    """Rows in the PostgreSQL binary COPY format for (user_id INTEGER, ts TIMESTAMPTZ, bpm SMALLINT, context TEXT).
+    Every row has the same size, so the whole block is one NumPy structured array: no Python loop per row."""
+    size = len(context)
+    dtype = np.dtype([("fields", ">i2"), ("n_user", ">i4"), ("user", ">i4"), ("n_ts", ">i4"), ("ts", ">i8"),
+                      ("n_bpm", ">i4"), ("bpm", ">i2"), ("n_ctx", ">i4"), ("ctx", f"S{size}")])
+    rows = np.empty(len(seconds), dtype=dtype)
+    rows["fields"], rows["n_user"], rows["n_ts"], rows["n_bpm"], rows["n_ctx"] = 4, 4, 8, 2, size
+    rows["user"] = user_id
+    rows["ts"] = (seconds - POSTGRES_EPOCH_SECONDS) * 1_000_000          # microseconds since 2000-01-01 UTC
+    rows["bpm"] = bpm
+    rows["ctx"] = context.encode()
+    return rows.tobytes()
+
+
+def _write_heart_rate(conn, cur, sim, user_ids, seed):
+    """Heart-rate readings of every user with ONE binary COPY (psycopg copy), built 50 users at a time."""
+    started = time.perf_counter()
+    met = load_exercise_met(conn)
+    rest_rows = exercise_rows = 0
+    with cur.copy(f"COPY {HEART_RATE_TABLE} (user_id, ts, bpm, context) FROM STDIN (FORMAT BINARY)") as copy:
+        copy.write(b"PGCOPY\n\xff\r\n\x00" + struct.pack(">ii", 0, 0))      # signature, flags, header extension length
+        for first in range(0, len(sim.users), HEART_RATE_BATCH_USERS):
+            batch = range(first, min(first + HEART_RATE_BATCH_USERS, len(sim.users)))
+            readings = {user: heart_rate_for_user(sim, user, met, seed) for user in batch}
+            for kind, context in ((False, "rest"), (True, "exercise")):
+                parts = []
+                for user in batch:
+                    seconds, bpm, is_exercise = readings[user]
+                    pick = is_exercise == kind
+                    order = np.argsort(seconds[pick], kind="stable")
+                    parts.append((np.full(int(pick.sum()), user_ids[user], dtype=np.int64),
+                                  seconds[pick][order], bpm[pick][order]))
+                owner, seconds, bpm = (np.concatenate([p[i] for p in parts]) for i in range(3))
+                copy.write(_binary_rows(owner, seconds, bpm, context))
+                if kind:
+                    exercise_rows += len(seconds)
+                else:
+                    rest_rows += len(seconds)
+        copy.write(struct.pack(">h", -1))                                        # trailer
+    return {"heart_rate_rows": rest_rows + exercise_rows, "heart_rate_rest": rest_rows,
+            "heart_rate_exercise": exercise_rows, "heart_rate_seconds": time.perf_counter() - started}
 
 
 def _write_sessions(conn, cur, sim, user_ids):
@@ -247,10 +311,12 @@ def main(argv=None):
     parser.add_argument("--end-date", type=date.fromisoformat, default=None, metavar="YYYY-MM-DD",
                         help="last day of data (default: yesterday)")
     parser.add_argument("--reset", action="store_true", help="delete the synthetic users and their data first")
+    parser.add_argument("--no-heart-rate", action="store_true",
+                        help="skip the heart-rate readings (about 7.5 million rows for 1000 users x 180 days)")
     args = parser.parse_args(argv)
 
     with psycopg.connect(config.DATABASE_URL) as conn:
-        summary = generate(conn, args.users, args.days, args.seed, args.end_date, args.reset)
+        summary = generate(conn, args.users, args.days, args.seed, args.end_date, args.reset, not args.no_heart_rate)
     if summary.get("deleted_users"):
         print(f"Deleted {summary['deleted_users']} synthetic users and their data.")
     if summary["users"]:
@@ -259,6 +325,9 @@ def main(argv=None):
         print(f"users: {summary['users']} | staging rows: {summary['staging_rows']:,} | "
               f"meal rows: {summary['meal_rows']:,} | weight rows: {summary['weight_rows']:,}")
         print(f"exercise sessions: {summary['sessions']:,} (one EXERCISE staging row each)")
+        if summary["heart_rate_rows"]:
+            print(f"heart-rate readings: {summary['heart_rate_rows']:,} (rest {summary['heart_rate_rest']:,}, "
+                  f"exercise {summary['heart_rate_exercise']:,}) loaded in {summary['heart_rate_seconds']:.1f} s")
         print("goals: " + ", ".join(f"{k} {v}" for k, v in sorted(summary["by_goal"].items())))
         print("adherence: " + ", ".join(f"{k} {v}" for k, v in sorted(summary["by_level"].items())))
         print(f"average intake: {summary['mean_kcal_per_day']:.0f} kcal per day")
