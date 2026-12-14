@@ -219,12 +219,12 @@ def render_exercise_balance(meals, exercises, start, end):
 
     col1.metric(
         "Calories burned (estimated)",
-        f"{total_burned:,.2f} kcal"
+        f"{total_burned:,.1f} kcal"
     )
 
     col2.metric(
         "Total exercise minutes",
-        f"{total_minutes:,.2f} min"
+        f"{total_minutes:,.1f}".rstrip("0").rstrip(".") + " min"
     )
 
     # Daily calorie balance chart

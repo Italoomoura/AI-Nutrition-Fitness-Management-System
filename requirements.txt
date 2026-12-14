@@ -1,8 +1,9 @@
 psycopg[binary]>=3.1
 google-genai>=1.0
 pandas
+numpy
 matplotlib
 pytest
 
-streamlit
+streamlit>=1.50
 plotly

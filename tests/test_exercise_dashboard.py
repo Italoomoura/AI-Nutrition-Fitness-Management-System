@@ -1,15 +1,18 @@
-
-from datetime import date
+import uuid
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import pytest
 
+from database import db
+
 from analytics.dashboard import (
+    build_frame,
     build_exercise_frame,
     build_daily_balance,
     build_exercise_by_type,
 )
-
 
 DAY = date(2026, 12, 10)
 
@@ -180,3 +183,134 @@ def test_empty_exercise_by_type():
         "exercise_name",
         "duration_min",
     ]
+
+def test_balance_matches_the_database(pg):
+    berlin = ZoneInfo("Europe/Berlin")
+
+    uid = db.register_user(
+        pg,
+        f"bal_{uuid.uuid4().hex[:8]}",
+        "password123",
+    )
+
+    db.update_profile(pg, uid, weight_kg=60)
+
+    foods = {
+        f["food_name"]: f["food_id"]
+        for f in db.load_foods(pg)
+    }
+
+    exercises = {
+        e["exercise_name"]: e["exercise_id"]
+        for e in db.load_exercises(pg)
+    }
+
+    banana = foods["Banana"]
+    bicycling = exercises["Bicycling, general"]
+    yoga = exercises["Yoga, Hatha"]
+
+    def stamp(table, column, day):
+        pg.execute(
+            f"UPDATE {table} SET {column} = %s "
+            f"WHERE user_id = %s "
+            f"AND {column} = ("
+            f"SELECT max({column}) FROM {table} "
+            f"WHERE user_id = %s)",
+            (
+                datetime(
+                    2026, 12, day, 12, 0,
+                    tzinfo=berlin,
+                ),
+                uid,
+                uid,
+            ),
+        )
+        pg.commit()
+
+    db.save_meal(
+        pg,
+        uid,
+        "banana",
+        [{"food_id": banana, "quantity_g": 200}],
+    )
+
+    stamp("integration_meals", "consumed_at", 8)
+
+    db.save_exercise(
+        pg,
+        uid,
+        "bike",
+        [{
+            "exercise_id": bicycling,
+            "duration_min": 30,
+        }],
+    )
+
+    stamp("integration_exercises", "performed_at", 8)
+
+    db.save_exercise(
+        pg,
+        uid,
+        "yoga",
+        [{
+            "exercise_id": yoga,
+            "duration_min": 60,
+        }],
+    )
+
+    stamp("integration_exercises", "performed_at", 10)
+
+    meals = build_frame(
+        db.get_entries_for_dashboard(pg, uid)
+    )
+
+    exercise_frame = build_exercise_frame(
+        db.get_exercises_for_dashboard(pg, uid)
+    )
+
+    daily = build_daily_balance(
+        meals,
+        exercise_frame,
+        date(2026, 12, 8),
+        date(2026, 12, 10),
+    )
+
+    totals = pg.execute(
+        """
+        SELECT
+            (
+                SELECT COALESCE(SUM(calories_kcal), 0)
+                FROM integration_meals
+                WHERE user_id = %(u)s
+            ) AS eaten,
+            COALESCE(
+                SUM(calories_burned_kcal), 0
+            ) AS burned,
+            COALESCE(
+                SUM(duration_min), 0
+            ) AS minutes
+        FROM integration_exercises
+        WHERE user_id = %(u)s
+        """,
+        {"u": uid},
+    ).fetchone()
+
+    assert daily["calories_eaten"].sum() == pytest.approx(
+        float(totals["eaten"])
+    )
+
+    assert daily["calories_burned"].sum() == pytest.approx(
+        float(totals["burned"])
+    )
+
+    assert daily["exercise_minutes"].sum() == pytest.approx(
+        float(totals["minutes"])
+    )
+
+    assert daily["calories_eaten"].tolist() == [178, 0, 0]
+
+    assert daily["calories_burned"].tolist() == [210, 0, 138]
+
+    assert daily["exercise_minutes"].tolist() == [30, 0, 60]
+
+    assert daily["net_calories"].tolist() == [-32, 0, -138]
