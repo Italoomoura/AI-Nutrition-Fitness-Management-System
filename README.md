@@ -397,6 +397,7 @@ Tests that can run without a database include:
 - Nutritional reference calculations.
 - Password hashing and verification.
 - Dashboard file creation and failure handling.
+- Dashboard numbers: `analytics.stats.compute_stats` returns every number the dashboard shows (totals, average per logged day, best and worst day, net calories, macro percentages, protein per kg, period filter) from plain DataFrames. `tests/test_dashboard_stats.py` checks them on a small fixed dataset with the hand calculation in its header, and runs the PNG writer into a temporary folder (file created, replaced, no `.tmp.png` left). Run it alone with `python -m pytest tests/test_dashboard_stats.py -v`.
 
 ### 3. Run the Full Test Suite With PostgreSQL
 
