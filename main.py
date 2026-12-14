@@ -5,7 +5,7 @@ Run with:  python main.py
 """
 import getpass
 
-from analytics import dashboard
+from analytics import dashboard, stats
 from assistant import assistant
 from database import db
 from nutrition import targets
@@ -19,7 +19,7 @@ HELP = """Commands:
   /weight 82.5  save today's weight (kg) in your weight history
   /goal       choose lose weight, gain muscle or maintain weight
   /history    list your latest meals and exercises
-  /dashboard  rewrite the dashboard image now
+  /dashboard  rewrite the dashboard image with the key facts: /dashboard 7 (default), /dashboard 30 or /dashboard all
   /logout     end the session
   /help       show this list
 Anything else is a description of what you ate and/or did, for example:
@@ -119,10 +119,18 @@ def show_history(conn, user_id):
         say(line)
 
 
-def refresh_dashboard(conn, user_id, username):
+def refresh_dashboard(conn, user_id, username, days=stats.DEFAULT_DAYS, show_facts=False):
+    """Write the dashboard image for the last `days` days (None = all time); optionally print the key facts."""
     try:
-        path = dashboard.write_dashboard(db.get_entries_for_dashboard(conn, user_id), username)
-        say(f"Dashboard updated: {path}")
+        entries = db.get_entries_for_dashboard(conn, user_id)
+        profile = db.get_profile(conn, user_id)
+        path = dashboard.write_dashboard(entries, username, days=days, profile=profile)
+        say(f"Dashboard updated ({stats.period_label(days)}): {path}")
+        if show_facts:
+            for line in dashboard.summary_lines(entries, days):
+                say(line)
+            if targets.calorie_target(profile) is None:
+                say(stats.TARGET_HINT)
     except Exception as error:  # the data is already saved; only warn
         say(f"Warning: the dashboard could not be written ({error.__class__.__name__}). Your data is safe.")
 
@@ -214,8 +222,13 @@ def session(conn, user_id, username):
             set_goal(conn, user_id)
         elif command == "/history":
             show_history(conn, user_id)
-        elif command == "/dashboard":
-            refresh_dashboard(conn, user_id, username)
+        elif command == "/dashboard" or command.startswith("/dashboard "):
+            try:
+                days = stats.parse_period(text[len("/dashboard"):])
+            except ValueError as error:
+                say(str(error))
+            else:
+                refresh_dashboard(conn, user_id, username, days, show_facts=True)
         elif text.startswith("/"):
             say("Unknown command. Type /help.")
         else:

@@ -2169,6 +2169,107 @@
             "category": "UNRELATED",
             "user_input": "Explain artificial neural networks.",
             "expected_output": []
+        },
+        {
+            "test_id": "T21-001",
+            "category": "EXERCISE",
+            "user_input": "I went running for 30 minutes.",
+            "expected_output": [],
+            "expected_exercises": [
+                {
+                    "exercise_name": "running",
+                    "duration_min": 30
+                }
+            ]
+        },
+        {
+            "test_id": "T21-002",
+            "category": "EXERCISE",
+            "user_input": "I walked for 45 minutes.",
+            "expected_output": [],
+            "expected_exercises": [
+                {
+                    "exercise_name": "walking",
+                    "duration_min": 45
+                }
+            ]
+        },
+        {
+            "test_id": "T21-003",
+            "category": "EXERCISE",
+            "user_input": "I cycled for one hour.",
+            "expected_output": [],
+            "expected_exercises": [
+                {
+                    "exercise_name": "cycling",
+                    "duration_min": 60
+                }
+            ]
+        },
+        {
+            "test_id": "T21-004",
+            "category": "EXERCISE",
+            "user_input": "I went swimming for 30 minutes.",
+            "expected_output": [],
+            "expected_exercises": [
+                {
+                    "exercise_name": "swimming",
+                    "duration_min": 30
+                }
+            ]
+        },
+        {
+            "test_id": "T21-005",
+            "category": "EXERCISE",
+            "user_input": "I practised yoga for 30 minutes.",
+            "expected_output": [],
+            "expected_exercises": [
+                {
+                    "exercise_name": "yoga",
+                    "duration_min": 30
+                }
+            ]
+        },
+        {
+            "test_id": "T21-006",
+            "category": "EXERCISE",
+            "user_input": "I did strength training for 40 minutes.",
+            "expected_output": [],
+            "expected_exercises": [
+                {
+                    "exercise_name": "strength training",
+                    "duration_min": 40
+                }
+            ]
+        },
+        {
+            "test_id": "T21-007",
+            "category": "EXERCISE",
+            "user_input": "I ate 100g of rice and went running for 30 minutes.",
+            "expected_output": [
+                {
+                    "food_name": "rice",
+                    "quantity_g": 100
+                }
+            ],
+            "expected_exercises": [
+                {
+                    "exercise_name": "running",
+                    "duration_min": 30
+                }
+            ]
+        },
+        {
+            "test_id": "T21-008",
+            "category": "EXERCISE",
+            "user_input": "I went running for a while.",
+            "expected_output": [],
+            "expected_exercises": [
+                {
+                    "exercise_name": "running",
+                    "duration_min": null
+                }
+            ]
         }
     ]
 }

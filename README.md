@@ -33,6 +33,7 @@ nutrition/food_nutrition.csv          Team's 100-food dataset
 database/schema.sql                  Database tables, stored procedure and trigger
 database/db.py                       Database connection, setup, accounts and queries
 analytics/dashboard.py               Pandas and Matplotlib dashboard generation
+synthetic/generate.py                Synthetic users, meals and weight history (python -m synthetic.generate)
 tests/                               Automated pytest tests
 output/                              Generated dashboard images (not committed)
 ```
@@ -41,14 +42,14 @@ A small sample food dataset is included for testing. The full team dataset shoul
 
 ## Setup Instructions
 
-1. Install Python 3.10 or later and PostgreSQL.
+1. Install Python 3.10 or later and PostgreSQL (or Docker, see [Database](#database-docker-with-timescaledb-recommended-or-local-postgresql)).
 2. From the project root, install the required Python packages:
 
    ```powershell
    pip install -r requirements.txt
    ```
 
-3. Create the application database:
+3. Create the application database (not needed with Docker, which creates `nutrition` for you):
 
    ```sql
    CREATE DATABASE nutrition;
@@ -80,6 +81,78 @@ A small sample food dataset is included for testing. The full team dataset shoul
    python main.py
    ```
 
+## Database: Docker with TimescaleDB (recommended) or local PostgreSQL
+
+Heart-rate readings (`integration_heart_rate_readings`) are stored in a [TimescaleDB](https://www.tigerdata.com/docs/self-hosted/latest/install) hypertable partitioned by time, with an optional compression policy for readings older than 30 days. TimescaleDB is optional: if the extension is missing, `python -m database.db` prints one warning line, the table stays a plain PostgreSQL table and the whole application works the same.
+
+### Option A: Docker (recommended)
+
+1. Install and start Docker Desktop.
+2. In the project folder make sure `.env` exists (`Copy-Item .env.example .env`) and set the **same password** in `POSTGRES_PASSWORD` and in `DATABASE_URL`. If a local PostgreSQL already uses port 5432, set `POSTGRES_PORT=5433` in `.env` and use port 5433 in `DATABASE_URL`.
+3. Start the database. The first time Docker downloads the image:
+
+   ```powershell
+   docker compose up -d
+   docker compose ps
+   ```
+
+   Wait until the status shows `healthy`. The database `nutrition` is created automatically.
+4. Create the tables and load the foods and exercises:
+
+   ```powershell
+   python -m database.db
+   ```
+
+   Expected last lines: `Database ready. 100 foods and 30 exercises loaded.` and `Heart-rate readings: TimescaleDB hypertable`.
+5. Check that the hypertable exists:
+
+   ```powershell
+   docker compose exec db psql -U postgres -d nutrition -c "SELECT hypertable_name, num_dimensions, compression_enabled FROM timescaledb_information.hypertables;"
+   ```
+
+   The result must list `integration_heart_rate_readings`.
+6. For the tests, create the test database once (see [Testing](#testing)):
+
+   ```powershell
+   docker compose exec db createdb -U postgres nutrition_test
+   $env:TEST_DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/nutrition_test"
+   python -m pytest tests -q
+   ```
+
+   Use the same password and port as in `DATABASE_URL`. If `TEST_DATABASE_URL` points to another server (for example a local PostgreSQL without TimescaleDB), the tests in `tests/test_timescaledb.py` are skipped.
+
+Stop the database with `docker compose down` (data is kept in a Docker volume). `docker compose down -v` also deletes the data.
+
+### Option B: local PostgreSQL with the TimescaleDB extension
+
+1. Install PostgreSQL and the matching TimescaleDB version, following the [official install guide](https://www.tigerdata.com/docs/self-hosted/latest/install) for your system.
+2. Find `postgresql.conf` with `psql -d postgres -c "SHOW config_file;"`, set `shared_preload_libraries = 'timescaledb'` (keep other libraries, comma separated) and restart PostgreSQL. Without this line the extension cannot be used.
+3. Create the database (`CREATE DATABASE nutrition;`), fill `.env` and run `python -m database.db`.
+
+### Option C: PostgreSQL without TimescaleDB
+
+Everything works as before. `python -m database.db` prints this warning once and keeps heart-rate readings in a plain table:
+
+```text
+Warning: TimescaleDB is not available (...). Heart-rate readings stay in a plain PostgreSQL table; everything else works the same.
+```
+
+## Synthetic data: users, meals and weight (T31)
+
+For demos and tests, one command creates realistic users with a meal log and a daily weight history:
+
+```powershell
+python -m synthetic.generate --users 50 --days 180 --seed 42
+```
+
+* The same `--seed` (and `--end-date`, default yesterday) always gives the same data.
+* Each user has a sex, age (18 to 59), height, start weight, activity level, goal, a target weight that fits the goal and an adherence level (some follow the plan, some do not). Usernames are `synth_0001`, `synth_0002`, ... and every password hash is random, so nobody can log in as a synthetic user.
+* Meals go through the same three layers as real ones: one `staging_records` row per user and day (already `PROCESSED`, so the trigger is not used) and `integration_meals` rows calculated with the same formula as the stored procedure. Weight is one `integration_weight_log` row per user and day, from the energy balance.
+* `--reset` first deletes the synthetic users and their data (users with `is_synthetic = TRUE`). Real users are never touched. `--users 0 --reset` only deletes.
+* 50 users x 180 days take a few seconds.
+
+How the data is made, and three queries to check it, are in [docs/synthetic_data.md](docs/synthetic_data.md).
+
 ## Google AI Studio API Key
 
 The application uses Google Gemini through Google AI Studio.
@@ -107,7 +180,7 @@ The following commands are available after logging in:
 | `/profile` | Update age, height, weight and activity level |
 | `/goal` | Set a goal: lose weight, gain muscle or maintain weight |
 | `/history` | View recent meal entries |
-| `/dashboard` | Generate or update the dashboard |
+| `/dashboard` | Write the dashboard image and print the key facts: `/dashboard 7` (default), `/dashboard 30` or `/dashboard all`. With a complete `/profile` it also shows the daily calorie target, today versus the target and protein per kg |
 | `/logout` | Log out of the application |
 | `/help` | Display available commands |
 
@@ -126,7 +199,7 @@ register -> log in -> profile -> goal -> describe a meal to the AI -> confirm ->
 
 ## Requirements
 
-Python, PostgreSQL, a Google AI Studio API key for AI meal logging, and the dependencies in `requirements.txt`. Python 3.13 was used in the Windows development environment; other versions/platforms have not been verified here.
+Python, PostgreSQL (TimescaleDB is optional; Docker is the easiest way to get it), a Google AI Studio API key for AI meal logging, and the dependencies in `requirements.txt`. Python 3.13 was used in the Windows development environment; other versions/platforms have not been verified here.
 
 ## Setup (Windows PowerShell)
 
@@ -211,7 +284,7 @@ nutrition_app/
 python -m pytest -v
 ```
 
-Database tests require `TEST_DATABASE_URL` pointing to a dedicated disposable test database, never the main database. Without it, database tests may be skipped. Review the test fixtures before enabling database tests.
+Database tests require `TEST_DATABASE_URL` pointing to a dedicated disposable test database, never the main database. Without it, database tests may be skipped. The tests in `tests/test_timescaledb.py` that need the TimescaleDB extension are skipped when the test database server does not have it. Review the test fixtures before enabling database tests.
 
 Manual dashboard checks (use a test account): register/login/logout; verify separate accounts cannot see each other's meals; search foods; analyse a meal with explicit grams and another with missing grams; review ambiguous/unknown foods; cancel without saving; confirm and check history and charts; edit profile and goals; export CSV. Check the Today/Last 7 days/Last 30 days/All time filters. The web dashboard uses Europe/Berlin dates.
 
@@ -261,7 +334,7 @@ output/                  generated dashboards (not committed)
 
 ## Commands after login
 `/profile` update age, height, weight, activity level - `/goal` lose weight, gain muscle or maintain -
-`/history` latest entries - `/dashboard` rewrite the dashboard - `/logout` - `/help`.
+`/history` latest entries - `/dashboard 7`, `/dashboard 30` or `/dashboard all` rewrite the dashboard and print the key facts - `/logout` - `/help`.
 Anything else is treated as a meal description.
 
 ## Tests
