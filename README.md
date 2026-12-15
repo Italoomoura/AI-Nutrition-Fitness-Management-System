@@ -171,6 +171,18 @@ The goal forecast can be compared with a machine-learning model, TabPFN-3. It is
 3. **License:** the code is Apache 2.0, but the TabPFN-3 weights are for non-commercial use (research, evaluation, teaching). That is fine for this course; do not use them in a commercial product.
 4. On the CPU the limit is 5000 training rows. Details, problems and fixes: [docs/tabpfn_notes.md](docs/tabpfn_notes.md).
 
+### Forecast and backtest (T37)
+
+`prediction/forecast.py` predicts the weight change of the next 4 weeks from the profile and the habits of the last 14 days, and `predict_weeks_to_goal(regressor, profile, avg_kcal, avg_burned, what_if=...)` repeats that prediction until the target weight is reached (at most 104 weeks). The regressor is a parameter, so the tests use a fake one and never download weights. If data is missing the function returns a clear message instead of a number.
+
+Backtest (needs the demo database with the synthetic users; a few minutes with TabPFN on the CPU):
+
+```powershell
+python -m prediction.forecast evaluate --regressor tabpfn
+```
+
+It writes [docs/forecast_evaluation.md](docs/forecast_evaluation.md) with the error (MAE, in kg) of the model and of the formula of T35 on users that were not used for training, and the TabPFN version. `--regressor linear` is a quick stand-in that needs no TabPFN. The data is synthetic and generated with an energy-balance rule, so the model partly learns that rule.
+
 ## Google AI Studio API Key
 
 The application uses Google Gemini through Google AI Studio.
