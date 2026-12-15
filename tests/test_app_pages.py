@@ -413,3 +413,16 @@ def test_the_last_ten_sessions_are_listed_newest_first(pg, web):
     assert len(sessions) == 10
     starts = sessions["Start"].tolist()
     assert starts[0] != starts[-1] and sessions["Minutes"].tolist()[0] == 22        # the newest session is the first row
+
+
+def test_a_session_without_heart_rate_readings_does_not_break_the_heart_rate_page(pg, web):
+    """An exercise saved by hand has no readings (found in the demo of T44): the page lists it and shows nothing for its average."""
+    uid, name = fixed(pg, web)
+    t = stats.today_berlin()
+    put_heart(pg, uid, berlin(t - timedelta(days=1), 9), 70, "rest")
+    workout(pg, uid, berlin(t, 8), 30, 300)                                    # a session, no readings at all
+    pg.commit()
+    at = open_app(uid, name, "❤️ Heart Rate")
+    assert not at.exception and not at.error
+    sessions = next(d.value for d in at.dataframe if "Exercise" in d.value.columns)
+    assert len(sessions) == 1 and sessions["Minutes"].tolist() == [30] and sessions["Average BPM"].isna().all()

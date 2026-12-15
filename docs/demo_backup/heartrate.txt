@@ -1,0 +1,28 @@
+Backup of a step of docs/demo_script.md, recorded by `python -m tests.demo_rehearsal --save-backup docs/demo_backup` on 2026-12-15.
+The numbers are the real calculations of the system; the AI answer was a stand-in. Show it only if the AI is down.
+
+> /heartrate
+Heart rate, last 7 days (Wed 09 Dec to Tue 15 Dec):
+  Day            Average  Resting  Highest  Readings
+  Wed 09 Dec        100.8     62.9      119       111
+  Thu 10 Dec         60.6     60.6       66        23
+  Fri 11 Dec        102.4     62.8      132        67
+  Sat 12 Dec         92.8     60.5      113        78
+  Sun 13 Dec        105.3     61.5      127       103
+  Mon 14 Dec         59.5     59.5       68        24
+  Tue 15 Dec         54.0     54.0       54         1
+Exercise sessions: 5
+  Wed 09 Dec 13:40  Bicycling, leisure, under 10 mph (90 min): average 110, highest 119 bpm
+  Fri 11 Dec 19:16  Resistance training, power lifting or bodybuilding, vigorous effort (45 min): average 123, highest 132 bpm
+  Sat 12 Dec 08:16  Bicycling, leisure, under 10 mph (55 min): average 106, highest 113 bpm
+  Sun 13 Dec 09:13  Resistance training, power lifting or bodybuilding, vigorous effort (80 min): average 118, highest 127 bpm
+  Tue 15 Dec 16:36  Jogging, general, self-selected pace (30 min): no heart-rate readings
+Time in heart-rate zones during these sessions (maximum 169 bpm = 220 - age). Zones are percentages of 220 - age, a rough approximation:
+  Below zone 1 (under 50%)            6.0 min
+  Zone 1 very light (50-60%)         12.0 min
+  Zone 2 light (60-70%)             157.0 min
+  Zone 3 moderate (70-80%)           95.0 min
+  Zone 4 hard (80-90%)                0.0 min
+  Zone 5 maximum (90% and more)       0.0 min
+Chart: /tmp/t44/output/heartrate_demo.png
+(general estimate, not medical advice)

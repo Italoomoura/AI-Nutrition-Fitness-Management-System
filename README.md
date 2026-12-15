@@ -292,6 +292,21 @@ Open http://localhost:8501.
   (in `.env`, or `$env:NUTRIFIT_DEBUG = "1"` in PowerShell) to show the full exception on the page.
 * The theme is in `.streamlit/config.toml`. The page tests run without a browser: `python -m pytest tests/test_app.py tests/test_app_pages.py` (the database tests need `TEST_DATABASE_URL`).
 
+## Demo (10 minutes)
+
+`docs/demo_script.md` is the script of the final demo: exact commands and sentences, the expected output, the page to open and a backup for every step
+(`docs/demo_backup/` has the recorded outputs and the screenshots). Two accounts are made by one command (password `demo-pass-123`):
+
+```powershell
+python -m synthetic.demo --reset      # demo: 180 days of history, goal lose weight, target weight | demo_new: an empty account
+python -m synthetic.demo --layers     # the three layers of the meal logged live: staging_records, integration_meals, presentation_daily_balance
+python -m synthetic.demo --offline-entry   # backup of the meal step when the AI is down (same code, no AI)
+python -m tests.demo_rehearsal        # the whole script with a stand-in AI and no typing (about 20 seconds); the AI is the only fake part
+```
+
+The demo user is not a synthetic user: `python -m synthetic.generate --reset` does not delete it, and it is not used to train the forecast model.
+Run `python -m synthetic.demo --reset` after every demo or rehearsal. `tests/test_demo_end_to_end.py` follows the steps of the script and checks the numbers.
+
 ## Run the terminal app
 
 ```powershell
