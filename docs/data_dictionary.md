@@ -144,7 +144,7 @@ The schema uses three layers (plus application tables):
 | weight_kg | NUMERIC(5,2) | kg | Measured body weight in kilograms. |
 
 ### integration_heart_rate_readings
-**Purpose**: Individual heart-rate measurements. TimescaleDB hypertable currently used.  
+**Purpose**: Individual heart-rate measurements on TimescaleDB hypertable.  
 **Layer**: Integration
 
 | Column | Type | Unit | Meaning |
