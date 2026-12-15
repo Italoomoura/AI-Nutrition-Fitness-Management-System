@@ -5,7 +5,7 @@ Run with:  python main.py
 """
 import getpass
 
-from analytics import dashboard, heart_rate, stats
+from analytics import compare, dashboard, heart_rate, stats
 from assistant import assistant, recommend, whatif
 from database import db
 from nutrition import targets
@@ -21,6 +21,7 @@ HELP = """Commands:
   /history    list your latest meals and exercises
   /heartrate  heart-rate summary of the last 7 days (average, resting, highest, zones) and a chart
   /ask ...    a what-if question: /ask If I eat 1800 kcal a day, when will I reach my target?
+  /compare    how you compare with similar users (same goal and age group) in calories, exercise and weight, last 8 weeks
   /recommend  short suggestions of foods and exercises for you, chosen from our lists (general suggestions, not medical advice)
   /dashboard  rewrite the dashboard image with the key facts: /dashboard 7 (default), /dashboard 30 or /dashboard all
   /logout     end the session
@@ -227,6 +228,8 @@ def session(conn, user_id, username):
             whatif.answer(conn, user_id, text[len("/ask"):], say)
         elif command == "/recommend":
             recommend.recommend(conn, user_id, say)
+        elif command == "/compare":
+            compare.run_command(conn, user_id, say)
         elif command == "/heartrate":
             heart_rate.run_command(conn, user_id, username, say)
         elif command == "/history":
