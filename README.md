@@ -156,6 +156,21 @@ python -m synthetic.generate --users 50 --days 180 --seed 42
 
 How the data is made, and three queries to check it, are in [docs/synthetic_data.md](docs/synthetic_data.md).
 
+## Optional: TabPFN forecast (machine learning, T36 to T37)
+
+The goal forecast can be compared with a machine-learning model, TabPFN-3. It is **optional**: the application, the terminal program and the tests run without it.
+
+1. Install the CPU build of PyTorch first, then the optional packages (PyTorch 2.5 or newer is needed):
+
+   ```powershell
+   python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+   python -m pip install -r requirements-ml.txt
+   ```
+
+2. First run, with internet: `python -m prediction.tabpfn_spike`. The license has to be accepted once. On Windows the browser login of tabpfn 10.4.0 does not work (`WinError 10038`), so the script asks for your API key: open https://ux.priorlabs.ai/account, accept the license at https://ux.priorlabs.ai/account/licenses, copy the key and paste it (never commit it). On macOS and Linux a browser window opens instead. Then the weights are downloaded and a small random table is fitted; the report it prints shows the times and the result.
+3. **License:** the code is Apache 2.0, but the TabPFN-3 weights are for non-commercial use (research, evaluation, teaching). That is fine for this course; do not use them in a commercial product.
+4. On the CPU the limit is 5000 training rows. Details, problems and fixes: [docs/tabpfn_notes.md](docs/tabpfn_notes.md).
+
 ## Google AI Studio API Key
 
 The application uses Google Gemini through Google AI Studio.
