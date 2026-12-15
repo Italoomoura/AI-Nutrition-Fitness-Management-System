@@ -1,0 +1,14 @@
+{
+  "test_cases": [
+    {"test_id": "REC-001", "category": "LOW_PROTEIN", "summary": "User has eaten only 40g protein today. Goal is 120g.", "allowed_foods": ["chicken", "eggs", "greek yogurt", "tofu"], "allowed_exercises": ["walking", "running"], "expected_rules": ["names_from_lists", "no_invented_numbers", "valid_json"]},
+    {"test_id": "REC-002", "category": "LOW_CALORIES", "summary": "User has eaten only 900 kcal today. Target is 2000 kcal.", "allowed_foods": ["rice", "banana", "oats", "peanut butter"], "allowed_exercises": [], "expected_rules": ["names_from_lists", "no_invented_numbers", "valid_json"]},
+    {"test_id": "REC-003", "category": "NO_EXERCISE", "summary": "No exercise logged this week.", "allowed_foods": [], "allowed_exercises": ["walking", "cycling", "swimming"], "expected_rules": ["names_from_lists", "no_invented_numbers", "valid_json"]},
+    {"test_id": "REC-004", "category": "NEW_USER", "summary": "New user with no data yet.", "allowed_foods": ["chicken", "rice", "broccoli"], "allowed_exercises": ["walking"], "expected_rules": ["names_from_lists", "no_invented_numbers", "valid_json"]},
+    {"test_id": "REC-005", "category": "LOW_PROTEIN", "summary": "Protein is very low today (25g).", "allowed_foods": ["salmon", "cottage cheese", "lentils", "eggs"], "allowed_exercises": ["bodyweight"], "expected_rules": ["names_from_lists", "no_invented_numbers", "valid_json"]},
+    {"test_id": "REC-006", "category": "LOW_CALORIES", "summary": "Only 700 kcal logged today.", "allowed_foods": ["avocado", "pasta", "yogurt", "almonds"], "allowed_exercises": [], "expected_rules": ["names_from_lists", "no_invented_numbers", "valid_json"]},
+    {"test_id": "REC-007", "category": "NO_EXERCISE", "summary": "User has not moved for 5 days.", "allowed_foods": ["apple", "chicken"], "allowed_exercises": ["walking", "yoga", "stretching"], "expected_rules": ["names_from_lists", "no_invented_numbers", "valid_json"]},
+    {"test_id": "REC-008", "category": "NEW_USER", "summary": "Just created the account, no meals or exercises.", "allowed_foods": ["oats", "banana", "milk"], "allowed_exercises": ["walking"], "expected_rules": ["names_from_lists", "no_invented_numbers", "valid_json"]},
+    {"test_id": "REC-009", "category": "LOW_PROTEIN", "summary": "Needs more protein in the evening.", "allowed_foods": ["greek yogurt", "whey", "tuna", "eggs"], "allowed_exercises": ["running"], "expected_rules": ["names_from_lists", "no_invented_numbers", "valid_json"]},
+    {"test_id": "REC-010", "category": "LOW_CALORIES", "summary": "Under-eating for the last 3 days.", "allowed_foods": ["rice", "chicken", "olive oil", "bread"], "allowed_exercises": [], "expected_rules": ["names_from_lists", "no_invented_numbers", "valid_json"]}
+  ]
+}
