@@ -9,6 +9,9 @@ import textwrap
 import tempfile
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -16,13 +19,15 @@ import psycopg
 import streamlit as st
 
 import config
-from analytics import dashboard, stats
+from analytics import compare, dashboard, goal_chart, heart_rate, stats
 from analytics.dashboard import build_exercise_by_type, write_dashboard
-from assistant import assistant
+from assistant import assistant, recommend, whatif
 from database import db
 from nutrition import targets
 from nutrition.etl import match_food, calculate_nutrients
+from prediction import forecast, goal_eta
 
+logging.getLogger("matplotlib").setLevel(logging.WARNING)      # "Using categorical units" is not an event of this app
 logger = logging.getLogger("nutrifit.app")
 if not logging.getLogger().handlers:                    # a plain console log when nobody has configured logging
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -970,8 +975,240 @@ def my_goals():
 
 # ---------------- MAIN APPLICATION ----------------
 
+# ---------------- GOAL, HEART RATE AND COACH (T43) ----------------
+# These pages call the same functions as the terminal commands /ask, /heartrate, /recommend and /compare. Every query has a user filter
+# (the comparison has the filter of a group); the queries on the big tables are cached for 5 minutes (st.cache_data), keyed by user and day.
+
+CACHE_SECONDS = 300
+MAX_WEIGHTS = 730                    # two years of weights at most
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def cached_weights(user_id):
+    """[(date, kg)] of the latest weights of one user, oldest first."""
+    with db.connect() as conn:
+        return [(row["logged_on"], float(row["weight_kg"])) for row in db.get_weights(conn, user_id, limit=MAX_WEIGHTS)]
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def cached_heart_report(user_id, age, days, day):
+    """heart_rate.build_report for the last `days` days; `age` and `day` are only part of the cache key (and the age is used for the zones)."""
+    with db.connect() as conn:
+        return heart_rate.build_report(conn, user_id, {"age": age}, day, days)
+
+
+@st.cache_data(ttl=CACHE_SECONDS, show_spinner=False)
+def cached_comparison(user_id, goal, age, day):
+    """compare.compare for the group of the user (same goal and age band)."""
+    with db.connect() as conn:
+        return compare.compare(conn, user_id, {"goal": goal, "age": age}, day)
+
+
+def lines_box(lines):
+    """Show the lines printed by a terminal function (a list of strings) as one block of text."""
+    if lines:
+        st.markdown("\n".join(lines))
+
+
+def goal_page():
+    st.title("📈 Goal")
+    user_id = st.session_state.user_id
+    today = stats.today_berlin()
+    with db.connect() as conn:
+        profile = db.get_profile(conn, user_id)
+        baseline, baseline_problem = whatif.build_scenario(conn, user_id, profile)
+    weights = cached_weights(user_id)
+    chart = st.container()                        # filled after the form, so that a what-if shows in the same run
+
+    # Save today's weight (the same table as /weight)
+    with st.expander("Save today's weight"):
+        with st.form("weight_form"):
+            kg = st.number_input("Weight today (kg)", min_value=20.0, max_value=400.0, step=0.1,
+                                 value=float(weights[-1][1]) if weights else None)
+            if st.form_submit_button("Save weight") and kg:
+                with db.connect() as conn:
+                    db.log_weight(conn, user_id, kg, today)
+                cached_weights.clear()
+                st.success("Weight saved.")
+                st.rerun()
+
+    # What-if without the AI: two numbers, the same functions as /ask
+    st.subheader("What if...?")
+    problem = whatif.profile_problem(profile)
+    lines, lines_model, forecasts, scenario = [], [], [], None
+    if problem:
+        st.info(web_text(problem))
+    else:
+        default_kcal = round(baseline.kcal) if baseline else round(float(targets.maintenance_kcal(profile)))
+        with st.form("whatif_form"):
+            kcal = st.number_input("Calories per day", min_value=100, max_value=whatif.MAX_KCAL, value=default_kcal, step=50)
+            minutes = st.number_input("Extra exercise (minutes per day)", min_value=0, max_value=whatif.MAX_EXTRA_MIN, value=0, step=5)
+            use_model = st.checkbox("Also use the machine-learning model (TabPFN; the first time can take a minute)")
+            calculate = st.form_submit_button("Calculate")
+        if calculate:
+            with db.connect() as conn:
+                scenario, scenario_problem = whatif.build_scenario(conn, user_id, profile, float(kcal), float(minutes))
+                if scenario_problem:
+                    st.info(scenario_problem)
+                else:
+                    lines.append(whatif.assumptions_line(profile, scenario, source="the form"))
+                    lines.append("Estimate (formula): " + goal_eta_text(scenario))
+                    if use_model:
+                        try:
+                            with st.spinner("Calculating with the model..."):
+                                result = whatif.model_forecast(conn, profile, scenario, lambda text: None)
+                            lines_model.append("Estimate (model): " + whatif._model_line(result))
+                            forecasts.append(("What-if (model)", goal_chart.model_forecast_points(
+                                today, profile["weight_kg"], result.trajectory), goal_chart.TEAL))
+                        except whatif.ModelUnavailable as error:
+                            lines_model.append(f"Estimate (model): not available ({error}).")
+            if scenario:
+                forecasts.insert(0, ("What-if (formula)", goal_chart.straight_forecast(
+                    today, profile["weight_kg"], profile["target_weight_kg"], scenario.formula.weeks), goal_chart.BLUE))
+        lines_box(lines + lines_model)
+
+    # The chart: history, target, forecast of the habits and the what-if
+    if baseline and not problem:
+        forecasts.insert(0, ("Forecast at your average intake (formula)", goal_chart.straight_forecast(
+            today, profile["weight_kg"], profile["target_weight_kg"], baseline.formula.weeks), goal_chart.ORANGE))
+    with chart:
+        if not weights:
+            st.info("No weight history yet. Save your first weight below, or use /weight in the terminal app.")
+        target = profile["target_weight_kg"]
+        if weights or any(points for _, points, _ in forecasts):
+            st.plotly_chart(goal_chart.weight_figure(weights, target, forecasts), width="stretch")
+        if target is None:
+            st.info("Your profile has no target weight. Set it in My Profile to see the target line and the forecast.")
+        elif baseline is None and not problem:
+            st.info(NO_HABITS_WEB if baseline_problem == whatif.NO_HABITS_MESSAGE else web_text(baseline_problem))
+        elif baseline and not problem:
+            st.caption("Estimate at your average intake (formula): " + goal_eta_text(baseline))
+        st.caption("The forecast starts at the weight of your profile and is an estimate, not medical advice.")
+
+    # Ask: the same code as /ask (the AI only turns the question into numbers)
+    st.subheader("Ask")
+    st.caption("A what-if question in plain words, for example: If I eat 1800 kcal a day, when will I reach my target? "
+               "Only the question is sent to Gemini, and it only turns it into numbers.")
+    with st.form("ask_form"):
+        question = st.text_input("Your question", max_chars=whatif.MAX_QUESTION_CHARS)
+        asked = st.form_submit_button("Ask")
+    if asked:
+        if not question.strip():
+            st.warning("Type a question first.")
+        else:
+            answer_lines = []
+            with st.spinner("Thinking..."):
+                with db.connect() as conn:
+                    whatif.answer(conn, user_id, question, answer_lines.append)
+            lines_box(answer_lines)
+
+
+def goal_eta_text(scenario):
+    return goal_eta.format_goal_eta(scenario.formula)
+
+
+NO_HABITS_WEB = ("There are not enough meals in the last 14 days (at least 3 days) for a forecast at your average intake. "
+                 "Log your meals, or use the form below to try a number of calories.")
+
+
+def web_text(message):
+    """A message written for the terminal, said for the web page (no slash commands)."""
+    return message.replace("Run /profile", "Open My Profile").replace("/profile", "My Profile").replace(", then ask again", "")
+
+
+def heart_rate_page():
+    st.title("❤️ Heart Rate")
+    user_id = st.session_state.user_id
+    with db.connect() as conn:
+        profile = db.get_profile(conn, user_id)
+    choice = st.selectbox("Period", ["Last 7 days", "Last 14 days", "Last 30 days"])
+    days = int(choice.split()[1])
+    report = cached_heart_report(user_id, profile["age"], days, stats.today_berlin())
+    if not report.has_data:
+        st.info(heart_rate.NO_DATA_MESSAGE)
+        return
+    rows = report.days
+    if rows:
+        avg = sum(float(r["avg_bpm"]) * r["readings"] for r in rows) / sum(r["readings"] for r in rows)
+        resting = [float(r["resting_bpm"]) for r in rows if r["resting_bpm"] is not None]
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Average BPM", f"{avg:.1f}")
+        c2.metric("Resting BPM (average of the days)", f"{sum(resting) / len(resting):.1f}" if resting else "-")
+        c3.metric("Highest BPM", max(r["max_bpm"] for r in rows))
+    figure = heart_rate.heart_rate_figure(report, st.session_state.username)
+    st.pyplot(figure)
+    plt.close(figure)
+
+    st.subheader("Daily")
+    st.dataframe(pd.DataFrame([{"Day": f"{r['day']:%a %d %b}", "Average": round(float(r["avg_bpm"]), 1),
+                                "Resting": None if r["resting_bpm"] is None else round(float(r["resting_bpm"]), 1),
+                                "Highest": r["max_bpm"], "Readings": r["readings"]} for r in rows]),
+                 hide_index=True, width="stretch")
+    st.subheader("Last exercise sessions")
+    if report.sessions:
+        st.dataframe(pd.DataFrame([{"Start": f"{s['start']:%a %d %b %H:%M}", "Exercise": s["name"], "Minutes": s["duration_min"],
+                                    "Average BPM": round(float(s["avg_bpm"]), 1), "Highest BPM": s["max_bpm"], "Readings": s["readings"]}
+                                   for s in reversed(report.sessions[-10:])]), hide_index=True, width="stretch")
+    else:
+        st.caption("No exercise sessions in this period.")
+    st.subheader("Time in heart-rate zones")
+    if report.max_hr is None:
+        st.info("Heart-rate zones need your age: set it in My Profile.")
+    elif any(report.zone_minutes):
+        st.dataframe(pd.DataFrame({"Zone": [name for name, _ in heart_rate.ZONES],
+                                   "Minutes": [round(m, 1) for m in report.zone_minutes]}), hide_index=True, width="stretch")
+        st.caption(f"Maximum heart rate {report.max_hr:g} bpm = 220 - age. {heart_rate.APPROXIMATION}.")
+    else:
+        st.caption("No heart-rate readings during exercise sessions in this period.")
+    st.caption(f"({heart_rate.LABEL})")
+
+
+def coach_page():
+    st.title("🧑‍🏫 Coach")
+    user_id = st.session_state.user_id
+    with db.connect() as conn:
+        profile = db.get_profile(conn, user_id)
+
+    st.subheader("Suggestions")
+    st.caption("Foods and exercises chosen from our lists for the last 14 days. A summary (no name, no single meal) is sent to Gemini; "
+               "the AI can only pick names from our lists.")
+    key = f"coach_lines_{user_id}"
+    if st.button("Get suggestions", type="primary"):
+        lines = []
+        with st.spinner("Thinking..."):
+            with db.connect() as conn:
+                recommend.recommend(conn, user_id, lines.append)
+        st.session_state[key] = lines
+    lines_box(st.session_state.get(key))
+
+    st.subheader("How you compare with similar users")
+    if profile["goal"] is None or compare.age_band(profile["age"]) is None:
+        st.info(compare.NO_PROFILE_MESSAGE.replace("Use /goal and /profile first, then try /compare again.",
+                                                   "Set them in Fitness Expectation and My Profile."))
+        return
+    report = cached_comparison(user_id, profile["goal"], profile["age"], stats.today_berlin())
+    if not report.has_data:
+        st.info(compare.NO_DATA_MESSAGE.replace(" and try /compare again", ""))
+        return
+    lines = compare.format_report(report)
+    st.write(lines[0])
+    for measure in report.measures:
+        if measure.shown:
+            st.write(compare.sentence(measure, report.goal))
+            st.progress(measure.percent / 100, text=f"{measure.percent}% of {measure.others} other similar users have a lower value")
+        else:
+            st.caption(f"{compare._title(measure.key)}: not shown, {measure.reason}.")
+    if not report.any_shown:
+        st.info(lines[-1])
+    else:
+        st.caption(f"({compare.LABEL})")
+
+
 PAGES = {
     "🏠 Overview": overview,
+    "📈 Goal": goal_page,
+    "❤️ Heart Rate": heart_rate_page,
+    "🧑‍🏫 Coach": coach_page,
     "✨ Log Meal and Activity": ai_meal,
     "📋 Meal History": meal_history,
     "🏃 Exercise History": exercise_history,

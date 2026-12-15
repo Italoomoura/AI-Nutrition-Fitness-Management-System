@@ -278,13 +278,19 @@ python -m streamlit run app.py
 Open http://localhost:8501.
 
 * **Log in** with an account of the terminal app, or use *Create Account* on the first page. The generated demo users (`synth_...`) cannot log in: they have no password.
-* **Pages** (sidebar): Overview, Log Meal and Activity, Meal History, Exercise History, Food Basket, Fitness Activity, My Profile and Fitness Expectation.
+* **Pages** (sidebar): Overview, Goal, Heart Rate, Coach, Log Meal and Activity, Meal History, Exercise History, Food Basket, Fitness Activity, My Profile and Fitness Expectation.
 * **Overview** shows the same numbers as the terminal command `/dashboard` (both use `analytics.stats.compute_stats`). Choose Today, Last 7 days, Last 30 days or All time.
   The calorie target (with its label "general estimate, not medical advice") needs age, sex, height, weight, activity level and a goal: set them in My Profile and Fitness Expectation.
+* **Goal** shows the weight history (table `integration_weight_log`), the target weight as a line and the forecast as dashed lines (the formula of T35 at your average intake of the
+  last 14 days, and the what-if). The form *What if...?* (calories per day, extra exercise minutes, optional TabPFN model) calls the same functions as `/ask`, without the AI.
+  *Ask* is a text box that runs the same code as `/ask` (the AI only turns the question into numbers). *Save today's weight* is the same as `/weight`.
+* **Heart Rate** shows the daily average, resting and highest BPM, the last exercise sessions and the minutes in the heart-rate zones (the same numbers as `/heartrate`).
+* **Coach** has the button *Get suggestions* (the same as `/recommend`) and the comparison with similar users (the same as `/compare`; shown only with at least 30 similar users).
+* The queries of these pages always filter by the user (or have a LIMIT) and are cached for 5 minutes with `st.cache_data`. A user with no data sees a short message, not an error.
 * **Days** are calendar days in `Europe/Berlin` everywhere (web page, PNG dashboard, views). The setting is `TIMEZONE` in `config.py` (environment variable or `.env`).
 * **Errors** are written to the log of the terminal where Streamlit runs, with the full traceback. The page shows a short message. For development, set `NUTRIFIT_DEBUG=1`
   (in `.env`, or `$env:NUTRIFIT_DEBUG = "1"` in PowerShell) to show the full exception on the page.
-* The theme is in `.streamlit/config.toml`. The page tests run without a browser: `python -m pytest tests/test_app.py` (the database tests need `TEST_DATABASE_URL`).
+* The theme is in `.streamlit/config.toml`. The page tests run without a browser: `python -m pytest tests/test_app.py tests/test_app_pages.py` (the database tests need `TEST_DATABASE_URL`).
 
 ## Run the terminal app
 
