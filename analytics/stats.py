@@ -11,6 +11,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import pandas as pd
 
+import config
 from nutrition import targets
 
 DEFAULT_DAYS = 7
@@ -23,8 +24,8 @@ TOP_FOODS = 5
 
 
 def today_berlin():
-    """Today's date in the same time zone that dashboard.build_frame uses for the days."""
-    return pd.Timestamp.now(tz="Europe/Berlin").date()
+    """Today's date in config.TIMEZONE (Europe/Berlin by default), the time zone that dashboard.build_frame uses for the days."""
+    return pd.Timestamp.now(tz=config.TIMEZONE).date()
 
 
 def parse_period(text):

@@ -1,6 +1,6 @@
 # AI-Powered Nutrition and Fitness Management System
 
-NutriFit AI is a Python and PostgreSQL prototype for recording meals and exploring personal nutrition data. It supports both the original terminal application and a Streamlit web dashboard.
+NutriFit AI is a Python and PostgreSQL prototype for recording meals and exploring personal nutrition data. It supports both the original terminal application and a Streamlit web app (see [Run the web app](#run-the-web-app)).
 A Python terminal application for nutrition and fitness management.
 
 **Current scope:** Phase 1 – Meal tracking.
@@ -265,23 +265,35 @@ python -m database.db
 
 This creates tables, triggers and procedures and upserts foods by ID. Do not reload a changed dataset into a shared database without coordinating food IDs and backing up data.
 
-## Run the application
+## Run the web app
 
-Web dashboard:
+The web app (Streamlit) and the terminal app share the same code and the same database. Start the database first (see
+[Database](#database-docker-with-timescaledb-recommended-or-local-postgresql)) and create the tables once (this also updates the views of an existing database):
 
 ```powershell
+python -m database.db
 python -m streamlit run app.py
 ```
 
-Open http://localhost:8501. Register or log in with an existing terminal account. Use the sidebar to access Overview, AI Log Meal, Meal History, Food Database, My Profile and My Goals. The dashboard reads real records for the logged-in user. The theme is configured in `.streamlit/config.toml`.
+Open http://localhost:8501.
 
-Original terminal application:
+* **Log in** with an account of the terminal app, or use *Create Account* on the first page. The generated demo users (`synth_...`) cannot log in: they have no password.
+* **Pages** (sidebar): Overview, Log Meal and Activity, Meal History, Exercise History, Food Basket, Fitness Activity, My Profile and Fitness Expectation.
+* **Overview** shows the same numbers as the terminal command `/dashboard` (both use `analytics.stats.compute_stats`). Choose Today, Last 7 days, Last 30 days or All time.
+  The calorie target (with its label "general estimate, not medical advice") needs age, sex, height, weight, activity level and a goal: set them in My Profile and Fitness Expectation.
+* **Days** are calendar days in `Europe/Berlin` everywhere (web page, PNG dashboard, views). The setting is `TIMEZONE` in `config.py` (environment variable or `.env`).
+* **Errors** are written to the log of the terminal where Streamlit runs, with the full traceback. The page shows a short message. For development, set `NUTRIFIT_DEBUG=1`
+  (in `.env`, or `$env:NUTRIFIT_DEBUG = "1"` in PowerShell) to show the full exception on the page.
+* The theme is in `.streamlit/config.toml`. The page tests run without a browser: `python -m pytest tests/test_app.py` (the database tests need `TEST_DATABASE_URL`).
+
+## Run the terminal app
 
 ```powershell
 python main.py
 ```
 
-Use `/help`, `/profile`, `/goal`, `/history`, `/dashboard` and `/logout`. The terminal dashboard generates a PNG in `output/` by default.
+Use `/help` to see all commands (`/profile`, `/weight`, `/goal`, `/history`, `/ask`, `/recommend`, `/heartrate`, `/compare`, `/dashboard`, `/logout`).
+The terminal dashboard generates a PNG in `output/` by default.
 
 ## Meal logging and data flow
 
