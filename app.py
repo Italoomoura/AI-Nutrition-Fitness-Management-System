@@ -1,39 +1,62 @@
-import streamlit as st
+"""NutriFit AI: the Streamlit web app (python -m streamlit run app.py).
+
+It shares the code of the terminal app: every number of the Overview page comes from analytics.stats.compute_stats (the same function
+the PNG dashboard and /dashboard use), the days are days in config.TIMEZONE (Europe/Berlin), and the daily balance is read from the
+presentation_* views of the database.
+"""
+import logging
+import textwrap
+import tempfile
+from pathlib import Path
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import psycopg
+import streamlit as st
 
+import config
+from analytics import dashboard, stats
+from analytics.dashboard import build_exercise_by_type, write_dashboard
 from assistant import assistant
-from nutrition.etl import match_food, calculate_nutrients
 from database import db
-from analytics.dashboard import (
-    write_dashboard,
-    build_exercise_frame,
-    build_daily_balance,
-    build_exercise_by_type,
-)
-import tempfile
-from pathlib import Path
-import textwrap
+from nutrition import targets
+from nutrition.etl import match_food, calculate_nutrients
 
-st.set_page_config(
-    page_title="NutriFit AI",
-    page_icon="🥗",
-    layout="wide"
-)
+logger = logging.getLogger("nutrifit.app")
+if not logging.getLogger().handlers:                    # a plain console log when nobody has configured logging
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
-# ---------------- SESSION ----------------
-
-if "user_id" not in st.session_state:
-    st.session_state.user_id = None
-
-if "username" not in st.session_state:
-    st.session_state.username = None
+# Overview periods: the number of days ending today (None = all time), the same values as /dashboard (7, 30, all) plus Today.
+PERIODS = {"Today": 1, "Last 7 days": 7, "Last 30 days": 30, "All time": None}
+TARGET_HINT = ("Complete your profile (age, height, weight, sex and activity level) and choose a goal to see your daily calorie target.")
 
 
-# ---------------- STYLING ----------------
+# ---------------- ERRORS ----------------
 
-st.markdown("""
+def error_message(error, context="Unable to load this page"):
+    """A short text for the user. It never contains the text of the exception (it can contain the database address)."""
+    if isinstance(error, psycopg.OperationalError):
+        return ("Unable to connect to the database. Check that PostgreSQL is running and that DATABASE_URL is correct. "
+                "The details are in the server log.")
+    return f"{context} ({error.__class__.__name__}). The details are in the server log."
+
+
+def report_error(error, context="Unable to load this page"):
+    """Write the real exception to the log, then show it (NUTRIFIT_DEBUG=1) or a short message (otherwise)."""
+    logger.error("%s", context, exc_info=error)
+    if config.DEBUG:
+        st.exception(error)
+    else:
+        st.error(error_message(error, context))
+
+
+def city():
+    """'Berlin' for Europe/Berlin: the short name of the time zone for column titles."""
+    return config.TIMEZONE.split("/")[-1].replace("_", " ")
+
+
+STYLE = """
 <style>
 [data-testid="stMetric"] {
     background-color: #FFFFFF;
@@ -45,7 +68,18 @@ st.markdown("""
     border-radius: 10px;
 }
 </style>
-""", unsafe_allow_html=True)
+"""
+
+
+def setup():
+    """Page settings, the session defaults and the style. Called first by main(), so importing this file does not touch Streamlit."""
+    st.set_page_config(page_title="NutriFit AI", page_icon="🥗", layout="wide")
+    if "user_id" not in st.session_state:
+        st.session_state.user_id = None
+    if "username" not in st.session_state:
+        st.session_state.username = None
+    st.markdown(STYLE, unsafe_allow_html=True)
+
 
 # ---------------- AUTHENTICATION ----------------
 
@@ -95,8 +129,8 @@ def authentication():
                     else:
                         st.error("Incorrect username or password.")
 
-                except Exception:
-                    st.error("Database connection failed.")
+                except Exception as error:
+                    report_error(error, "Login failed")
 
         with register_tab:
 
@@ -150,66 +184,32 @@ def authentication():
                         else:
                             st.error("Username already exists.")
 
-                    except Exception:
-                        st.error("Registration failed.")
+                    except Exception as error:
+                        report_error(error, "Registration failed")
 
 
 # ---------------- LOAD USER DATA ----------------
+# The frames are built by analytics.dashboard (the same code as the PNG dashboard): the day of a meal is the day in config.TIMEZONE.
 
-def load_user_data():
-
-    with db.connect() as conn:
-
-        entries = db.get_entries_for_dashboard(
-            conn,
-            st.session_state.user_id
-        )
-
-    df = pd.DataFrame(entries)
-
-    if not df.empty:
-
-        numeric_columns = [
-            "quantity_g",
-            "calories_kcal",
-            "protein_g",
-            "carbohydrates_g",
-            "fat_g",
-            "fibre_g"
-        ]
-
-        for col in numeric_columns:
-            df[col] = pd.to_numeric(df[col])
-
-        df["consumed_at"] = pd.to_datetime(
-            df["consumed_at"], utc=True
-        ).dt.tz_convert("Europe/Berlin")
-
-        df["date"] = df["consumed_at"].dt.date
-
-    return df
+def load_user_data(conn):
+    """Meals of the logged-in user as a DataFrame (column day = date in config.TIMEZONE)."""
+    return dashboard.build_frame(db.get_entries_for_dashboard(conn, st.session_state.user_id))
 
 
-def load_exercise_data():
-    """Load exercise records for the logged-in user."""
-    with db.connect() as conn:
-        entries = db.get_exercises_for_dashboard(
-            conn,
-            st.session_state.user_id
-        )
-
-    return build_exercise_frame(entries)
+def load_exercise_data(conn):
+    """Exercise records of the logged-in user as a DataFrame (column date = date in config.TIMEZONE)."""
+    return dashboard.build_exercise_frame(db.get_exercises_for_dashboard(conn, st.session_state.user_id))
 
 
-def render_exercise_balance(meals, exercises, start, end):
-    """Display food intake and estimated exercise expenditure."""
+def render_exercise_balance(daily, exercises):
+    """Display food intake and estimated exercise expenditure.
+
+    daily      one row per day of the period (dashboard.daily_balance_from_view, read from presentation_daily_balance)
+    exercises  the exercise records of the period (for the chart by type)
+    """
 
     st.divider()
     st.subheader("Food & Exercise Balance")
-
-    daily = build_daily_balance(
-        meals, exercises, start, end
-    )
 
     total_burned = daily["calories_burned"].sum()
     total_minutes = daily["exercise_minutes"].sum()
@@ -399,112 +399,68 @@ def render_exercise_balance(meals, exercises, start, end):
 
 # ---------------- DASHBOARD ----------------
 
+def show_target(profile):
+    """The calorie target with its label, or a hint when the profile is not complete."""
+    line = targets.format_target(profile)
+    if line:
+        st.info(line)
+    else:
+        st.caption(TARGET_HINT)
+
+
 def overview():
-    df = load_user_data()
-    exercises = load_exercise_data()
+    period = st.selectbox("Select time period", list(PERIODS), index=2)
+    days = PERIODS[period]
 
-    today = pd.Timestamp.now(tz="Europe/Berlin").date()
+    with db.connect() as conn:
+        user_id = st.session_state.user_id
+        meals = load_user_data(conn)
+        exercises = load_exercise_data(conn)
+        profile = db.get_profile(conn, user_id)
+        # Every number comes from compute_stats, the function behind the PNG dashboard and /dashboard.
+        result = stats.compute_stats(meals, exercises, profile, days)
+        daily_balance = dashboard.daily_balance_from_view(
+            db.get_daily_balance(conn, user_id, result.start, result.end), result.start, result.end)
 
-    period = st.selectbox(
-        "Select time period",
-        ["Today", "Last 7 days", "Last 30 days", "All time"],
-        index=2
-    )
-
-    start = today - pd.Timedelta(
-        days={
-            "Today": 0,
-            "Last 7 days": 6,
-            "Last 30 days": 29
-        }.get(period, 0)
-    )
-
-    end = today
-
-
-    if period == "All time":
-        available_dates = []
-
-        if not df.empty:
-            available_dates.extend(df["date"].tolist())
-
-        if not exercises.empty:
-            available_dates.extend(exercises["date"].tolist())
-
-        if available_dates:
-            start = min(available_dates)
-            end = max(available_dates)
-
-    filtered = (
-        df if df.empty
-        else df[df["date"].between(start, end)]
-    )
-
-    filtered_exercises = exercises[
-        exercises["date"].between(start, end)
-    ].copy()
+    start, end = result.start, result.end
+    filtered_exercises = exercises[exercises["date"].between(start, end)].copy()
 
     # Dashboard header
-    st.title(
-        f"Nutrition Entries — {st.session_state.username}"
-    )
-
-    st.caption(
-        f"{start:%a %d %b %Y} – "
-        f"{end:%a %d %b %Y} · {period}"
-    )
+    st.title(f"Nutrition Entries — {st.session_state.username}")
+    st.caption(f"{start:%a %d %b %Y} – {end:%a %d %b %Y} · {period}")
 
     # KPI cards
-    total = (
-        0 if filtered.empty
-        else filtered["calories_kcal"].sum()
-    )
-
-    days = (
-        0 if filtered.empty
-        else filtered["date"].nunique()
-    )
-
-    average = total / days if days else 0
-
     col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Total calories (kcal)", f"{result.total_calories:,.1f}")
+    col2.metric("Average per day (kcal)", f"{result.average_calories:,.1f}")
+    col3.metric("Days logged", result.days_logged)
+    col4.metric("Total entries", result.total_entries)
+    st.caption("Daily average is calculated over days with logged entries.")
 
-    col1.metric("Total calories (kcal)", f"{total:,.1f}")
+    # Today against the calorie target (not limited to the period)
+    t1, t2, t3 = st.columns(3)
+    t1.metric("Eaten today (kcal)", f"{result.eaten_today:,.1f}")
+    t2.metric("Daily calorie target (kcal)", "-" if result.target is None else f"{result.target:,}")
+    t3.metric("Today's share of the target", "-" if result.percent_of_target is None else f"{result.percent_of_target}%")
+    show_target(profile)
 
-    col2.metric(
-        "Average per day (kcal)",
-        f"{average:,.1f}"
-    )
-
-    col3.metric("Days logged", days)
-
-    col4.metric("Total entries", len(filtered))
-
-    st.caption(
-        "Daily average is calculated over days with logged entries."
-    )
-
-    render_exercise_balance(
-        filtered,
-        filtered_exercises,
-        start,
-        end
-    )
+    render_exercise_balance(daily_balance, filtered_exercises)
 
     # Empty dashboard
-    if filtered.empty:
-        if df.empty:
+    if result.empty:
+        if not result.has_meals:
             with tempfile.TemporaryDirectory() as folder:
-                path = write_dashboard(
-                    [],
-                    st.session_state.username,
-                    Path(folder) / "empty.png"
-                )
+                path = write_dashboard([], st.session_state.username, Path(folder) / "empty.png")
                 st.image(path.read_bytes(), width="stretch")
         else:
             st.info("No meals and exercise recorded for this period. Try a longer period.")
-
         return
+
+    if result.macro:
+        split = result.macro["percent"]
+        st.caption(f"Calories from protein {split['protein_g']:g}% · carbohydrates {split['carbohydrates_g']:g}% · fat {split['fat_g']:g}%")
+    if result.protein:
+        st.caption(f"Protein: {result.protein[1]:,.1f} g per logged day = {result.protein[0]:.2f} g per kg of body weight.")
 
     # Shared chart styling
     def style(fig, height=350):
@@ -532,7 +488,7 @@ def overview():
         return fig
 
     # Calories per day
-    daily = filtered.groupby("date")["calories_kcal"].sum()
+    daily = result.daily.copy()
 
     dates = pd.date_range(start, end, freq="D")
 
@@ -604,14 +560,7 @@ def overview():
             "Fibre"
         ]
 
-        values = filtered[
-            [
-                "protein_g",
-                "carbohydrates_g",
-                "fat_g",
-                "fibre_g"
-            ]
-        ].sum().values
+        values = result.nutrient_totals.values
 
         fig = px.bar(
             x=values,
@@ -647,12 +596,7 @@ def overview():
 
     # Top foods
     with right:
-        top = (
-            filtered.groupby("food_name")["calories_kcal"]
-            .sum()
-            .nlargest(5)
-            .sort_values()
-        )
+        top = result.top_foods
 
         fig = px.bar(
             x=top.values,
@@ -691,7 +635,8 @@ def meal_history():
 
     st.title("📋 Meal History")
 
-    df = load_user_data()
+    with db.connect() as conn:
+        df = load_user_data(conn)
 
     if df.empty:
         st.info("No meal history available.")
@@ -761,7 +706,8 @@ def exercise_history():
 
     st.title("🏃 Exercise History")
 
-    df = load_exercise_data()
+    with db.connect() as conn:
+        df = load_exercise_data(conn)
 
     if df.empty:
         st.info("No exercise history available.")
@@ -785,7 +731,7 @@ def exercise_history():
     )
 
     columns = {
-        "performed_at": "Date and time (Berlin)",
+        "performed_at": f"Date and time ({city()})",
         "exercise_name": "Exercise name",
         "duration_min": "Duration (min)",
         "calories_burned_kcal": "Estimated calories burned (kcal)"
@@ -795,7 +741,7 @@ def exercise_history():
         columns=columns
     )
 
-    table["Date and time (Berlin)"] = (
+    table[f"Date and time ({city()})"] = (
         filtered["performed_at"]
         .dt.strftime("%Y-%m-%d %H:%M:%S %Z")
     )
@@ -834,11 +780,15 @@ def ai_meal():
         else:
             try:
                 with st.spinner("Analysing meal and exercise..."):
-                    items = assistant.extract_foods(text.strip())
+                    items, exercise_items = assistant.extract_items(text.strip())
+                if exercise_items:
+                    names = ", ".join(str(e["exercise_name"]) for e in exercise_items)
+                    st.warning(f"I also found exercise in your sentence ({names}). This page saves meals only; "
+                               "exercise is saved by the terminal app (describe it there).")
                 if items:
                     st.session_state.meal_revision = st.session_state.get("meal_revision", 0) + 1
                     st.session_state.meal_draft = {"text": text.strip(), "items": items}
-                else:
+                elif not exercise_items:
                     st.info("No foods detected. Try another description.")
             except assistant.AssistantError as error:
                 st.error(str(error))
@@ -901,7 +851,8 @@ def ai_meal():
             else:
                 st.session_state.meal_draft = draft
                 st.error("Meal was not saved. Review the selected foods and quantities.")
-        except Exception:
+        except Exception as error:
+            logger.error("Saving a meal failed", exc_info=error)
             st.error("Save result could not be verified. Check Meal History before trying again.")
     if right.button("Cancel meal"):
         st.session_state.pop("meal_draft", None)
@@ -968,25 +919,34 @@ def fitness_activity():
 ACTIVITY = ["sedentary", "light", "moderate", "active", "very_active"]
 GOALS = {"lose_weight": "Lose weight", "gain_muscle": "Gain muscle", "maintain": "Maintain weight"}
 
+SEXES = [None, "male", "female"]
+
+
 def my_profile():
     st.title("👤 My Profile")
     with db.connect() as conn:
         profile = db.get_profile(conn, st.session_state.user_id)
     with st.form("profile_form"):
         age = st.number_input("Age", min_value=10, max_value=120, value=profile["age"])
+        sex = st.selectbox("Sex (used only for the calorie estimate)", SEXES, index=SEXES.index(profile["sex"]),
+                           format_func=lambda x: x.title() if x else "Not set")
         height = st.number_input("Height (cm)", min_value=80.0, max_value=250.0,
             value=float(profile["height_cm"]) if profile["height_cm"] is not None else None)
         weight = st.number_input("Weight (kg)", min_value=20.0, max_value=400.0,
             value=float(profile["weight_kg"]) if profile["weight_kg"] is not None else None)
+        target_weight = st.number_input("Target weight (kg)", min_value=30.0, max_value=300.0,
+            value=float(profile["target_weight_kg"]) if profile["target_weight_kg"] is not None else None)
         options = [None] + ACTIVITY
         activity = st.selectbox("Activity level", options, index=options.index(profile["activity_level"]),
             format_func=lambda x: x.replace("_", " ").title() if x else "Not set")
         save = st.form_submit_button("Save Profile")
     if save:
         with db.connect() as conn:
-            db.update_profile(conn, st.session_state.user_id, age=age, height_cm=height,
-                              weight_kg=weight, activity_level=activity)
+            db.update_profile(conn, st.session_state.user_id, age=age, sex=sex, height_cm=height, weight_kg=weight,
+                              target_weight_kg=target_weight, activity_level=activity)
+            profile = db.get_profile(conn, st.session_state.user_id)
         st.success("Profile saved.")
+    show_target(profile)
 
 
 def my_goals():
@@ -996,18 +956,43 @@ def my_goals():
     options = [None] + list(GOALS)
     with st.form("goal_form"):
         goal = st.radio("Fitness goal", options, index=options.index(profile["goal"]),
-                        format_func=lambda x: GOALS.get(x, "Not set"))
+                        format_func=lambda x: GOALS.get(x, "Not set"), key="goal_choice")
         save = st.form_submit_button("Save Goal")
     if save:
         with db.connect() as conn:
             db.update_profile(conn, st.session_state.user_id, goal=goal)
+            profile = db.get_profile(conn, st.session_state.user_id)
         st.success("Goal saved.")
-    st.caption("Your fitness goal is stored in PostgreSQL. Numeric calorie targets are not yet supported by the database schema.")
+    show_target(profile)
+    st.caption("Your goal is stored in PostgreSQL. It moves the calorie target: lose weight -500 kcal, gain muscle +300 kcal, "
+               "maintain weight 0 kcal, from your estimated daily energy use.")
 
 
 # ---------------- MAIN APPLICATION ----------------
 
+PAGES = {
+    "🏠 Overview": overview,
+    "✨ Log Meal and Activity": ai_meal,
+    "📋 Meal History": meal_history,
+    "🏃 Exercise History": exercise_history,
+    "🥑 Food Basket": food_database,
+    "💪 Fitness Activity": fitness_activity,
+    "👤 My Profile": my_profile,
+    "🎯 Fitness Expectation": my_goals,
+}
+
+
+def run_page(page):
+    """Run one page. An error is logged with its traceback and shown (see report_error); it never hides the real cause."""
+    try:
+        page()
+    except Exception as error:
+        report_error(error)
+
+
 def main():
+
+    setup()
 
     if st.session_state.user_id is None:
         authentication()
@@ -1021,19 +1006,7 @@ def main():
             f"Logged in as {st.session_state.username}"
         )
 
-        page = st.radio(
-            "Navigation",
-            [
-                "🏠 Overview",
-                "✨ Log Meal and Activity",
-                "📋 Meal History",
-                "🏃 Exercise History",
-                "🥑 Food Basket",
-                "💪 Fitness Activity",
-                "👤 My Profile",
-                "🎯 Fitness Expectation"
-            ]
-        )
+        page = st.radio("Navigation", list(PAGES))
 
         st.divider()
 
@@ -1043,35 +1016,8 @@ def main():
             st.session_state.clear()
             st.rerun()
 
-    try:
-
-        if page == "🏠 Overview":
-            overview()
-
-        elif page == "✨ Log Meal and Activity":
-            ai_meal()
-
-        elif page == "👤 My Profile":
-            my_profile()
-
-        elif page == "🎯 Fitness Expectation":
-            my_goals()
+    run_page(PAGES[page])
 
 
-        elif page == "📋 Meal History":
-            meal_history()
-
-        elif page == "🏃 Exercise History":
-            exercise_history()
-
-        elif page == "🥑 Food Basket":
-            food_database()
-
-        elif page == "💪 Fitness Activity":
-            fitness_activity()
-
-    except Exception:
-        st.error("Unable to load data. Check your database connection.")
-
-
-main()
+if __name__ == "__main__":          # Streamlit runs the script as __main__; importing app (tests) does not start the page
+    main()

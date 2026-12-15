@@ -207,32 +207,34 @@ CREATE TRIGGER staging_records_after_insert
     EXECUTE FUNCTION trg_process_staging();
 
 -- ===================== PRESENTATION layer (read-only views) =====================
--- Days are grouped in UTC, like analytics/dashboard.py.
+-- Days are calendar days in Europe/Berlin, like analytics/dashboard.py, the web page and the other analytics (T42; before they were UTC days).
+-- Run python -m database.db again to update an existing database (CREATE OR REPLACE VIEW).
 CREATE OR REPLACE VIEW presentation_daily_nutrition AS
 SELECT user_id,
-       (consumed_at AT TIME ZONE 'UTC')::date AS day,
+       (consumed_at AT TIME ZONE 'Europe/Berlin')::date AS day,
        SUM(calories_kcal)   AS calories_kcal,
        SUM(protein_g)       AS protein_g,
        SUM(carbohydrates_g) AS carbohydrates_g,
        SUM(fat_g)           AS fat_g,
        SUM(fibre_g)         AS fibre_g
 FROM integration_meals
-GROUP BY user_id, (consumed_at AT TIME ZONE 'UTC')::date;
+GROUP BY user_id, (consumed_at AT TIME ZONE 'Europe/Berlin')::date;
 
 CREATE OR REPLACE VIEW presentation_daily_exercise AS
 SELECT user_id,
-       (performed_at AT TIME ZONE 'UTC')::date AS day,
+       (performed_at AT TIME ZONE 'Europe/Berlin')::date AS day,
        SUM(duration_min)           AS duration_min,
        SUM(calories_burned_kcal)   AS calories_burned_kcal
 FROM integration_exercises
-GROUP BY user_id, (performed_at AT TIME ZONE 'UTC')::date;
+GROUP BY user_id, (performed_at AT TIME ZONE 'Europe/Berlin')::date;
 
 CREATE OR REPLACE VIEW presentation_daily_balance AS
 SELECT COALESCE(n.user_id, x.user_id) AS user_id,
        COALESCE(n.day, x.day)         AS day,
        COALESCE(n.calories_kcal, 0)   AS calories_in,
        COALESCE(x.calories_burned_kcal, 0) AS calories_out,
-       COALESCE(n.calories_kcal, 0) - COALESCE(x.calories_burned_kcal, 0) AS net_calories
+       COALESCE(n.calories_kcal, 0) - COALESCE(x.calories_burned_kcal, 0) AS net_calories,
+       COALESCE(x.duration_min, 0)    AS exercise_min
 FROM presentation_daily_nutrition n
 FULL JOIN presentation_daily_exercise x ON x.user_id = n.user_id AND x.day = n.day;
 

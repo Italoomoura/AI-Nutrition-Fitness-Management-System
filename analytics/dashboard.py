@@ -56,7 +56,7 @@ def build_frame(entries):
 
     df["day"] = (
         pd.to_datetime(df["consumed_at"], utc=True)
-        .dt.tz_convert("Europe/Berlin")
+        .dt.tz_convert(config.TIMEZONE)
         .dt.date
     )
 
@@ -79,7 +79,7 @@ def build_exercise_frame(entries):
 
     df["performed_at"] = (
         pd.to_datetime(df["performed_at"], utc=True)
-        .dt.tz_convert("Europe/Berlin")
+        .dt.tz_convert(config.TIMEZONE)
     )
 
     df["date"] = df["performed_at"].dt.date
@@ -126,6 +126,27 @@ def build_daily_balance(meals, exercises, start, end):
         daily["calories_eaten"] - daily["calories_burned"]
     )
 
+    return daily.reset_index()
+
+
+BALANCE_COLUMNS = ["day", "calories_in", "calories_out", "exercise_min"]
+
+
+def daily_balance_from_view(rows, start, end):
+    """The same table as build_daily_balance, built from the rows of the view presentation_daily_balance (db.get_daily_balance).
+
+    One row for every day from start to end (days without data are zero). The views group days in Europe/Berlin, like build_frame.
+    """
+    dates = pd.date_range(start=start, end=end, freq="D").date
+    view = pd.DataFrame(rows, columns=BALANCE_COLUMNS)
+    for col in BALANCE_COLUMNS[1:]:
+        view[col] = pd.to_numeric(view[col])
+    view = view.set_index("day").reindex(dates, fill_value=0.0)
+    daily = pd.DataFrame(index=pd.Index(dates, name="date"))
+    daily["calories_eaten"] = view["calories_in"].astype(float)
+    daily["calories_burned"] = view["calories_out"].astype(float)
+    daily["exercise_minutes"] = view["exercise_min"].astype(float)
+    daily["net_calories"] = daily["calories_eaten"] - daily["calories_burned"]
     return daily.reset_index()
 
 
