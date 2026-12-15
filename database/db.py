@@ -281,6 +281,25 @@ def get_entries_for_dashboard(conn, user_id):
     ).fetchall()
 
 
+def get_habit_totals(conn, user_id, first_day, last_day):
+    """The recent habits of one user, by day in Europe/Berlin (both days included).
+
+    Returns (eaten, burned): eaten = the kcal of every day that has meals (a list of floats), burned = the total kcal of all
+    exercises in the period (a float, 0.0 when there are none).
+    """
+    day = "(consumed_at AT TIME ZONE 'Europe/Berlin')::date"
+    eaten = conn.execute(
+        f"SELECT SUM(calories_kcal) AS kcal FROM integration_meals WHERE user_id = %s AND {day} BETWEEN %s AND %s GROUP BY {day}",
+        (user_id, first_day, last_day),
+    ).fetchall()
+    burned = conn.execute(
+        """SELECT COALESCE(SUM(calories_burned_kcal), 0) AS kcal FROM integration_exercises
+           WHERE user_id = %s AND (performed_at AT TIME ZONE 'Europe/Berlin')::date BETWEEN %s AND %s""",
+        (user_id, first_day, last_day),
+    ).fetchone()
+    return [float(row["kcal"]) for row in eaten], float(burned["kcal"])
+
+
 def save_exercise(conn, user_id, raw_text, items):
     """Insert the approved exercise payload into the staging table; the trigger calculates the calories.
 

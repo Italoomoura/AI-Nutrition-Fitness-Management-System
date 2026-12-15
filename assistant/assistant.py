@@ -39,8 +39,9 @@ class AssistantError(Exception):
     """The AI service failed or returned something unusable (message is safe to show to the user)."""
 
 
-def call_gemini(text):
-    """Send the text to Gemini and return the raw JSON string. Replace this function in tests."""
+def call_gemini(text, system_prompt=SYSTEM_PROMPT):
+    """Send the text to Gemini and return the raw JSON string. Replace this function in tests.
+    system_prompt: the rules of the job (extraction by default; /ask passes its own prompt). The user text is always only the data."""
     if not config.GEMINI_API_KEY:
         raise AssistantError("GEMINI_API_KEY is not set. Add it to the .env file.")
     try:
@@ -52,7 +53,7 @@ def call_gemini(text):
             model=config.GEMINI_MODEL,
             contents=text,
             config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
+                system_instruction=system_prompt,
                 response_mime_type="application/json",
                 temperature=0,
             ),
