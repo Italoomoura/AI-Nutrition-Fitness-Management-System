@@ -1147,7 +1147,7 @@ def heart_rate_page():
     st.subheader("Last exercise sessions")
     if report.sessions:
         st.dataframe(pd.DataFrame([{"Start": f"{s['start']:%a %d %b %H:%M}", "Exercise": s["name"], "Minutes": s["duration_min"],
-                                    "Average BPM": round(float(s["avg_bpm"]), 1), "Highest BPM": s["max_bpm"], "Readings": s["readings"]}
+                                    "Average BPM": None if s["avg_bpm"] is None else round(float(s["avg_bpm"]), 1), "Highest BPM": s["max_bpm"], "Readings": s["readings"]}
                                    for s in reversed(report.sessions[-10:])]), hide_index=True, width="stretch")
     else:
         st.caption("No exercise sessions in this period.")

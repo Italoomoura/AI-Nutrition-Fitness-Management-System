@@ -1,0 +1,22 @@
+Backup of a step of docs/demo_script.md, recorded by `python -m tests.demo_rehearsal --save-backup docs/demo_backup` on 2026-12-15.
+The numbers are the real calculations of the system; the AI answer was a stand-in. Show it only if the AI is down.
+
+> I ate 150g of chicken breast and 100g of broccoli and then went jogging for 30 minutes
+"jogging" matches several exercises:
+  1. Jogging, general, self-selected pace
+  2. Jogging, 2.6 to 3.7 mph
+  3. Jogging, in place
+I understood:
+  Meal
+    Chicken, broiler or fryers, breast, skinless, bone 150 g
+    Broccoli, raw                                      100 g
+  Exercise
+    Jogging, general, self-selected pace               30 min
+Meal saved. Calculated by the database:
+  Chicken, broiler or fryers, breast, skinless, bone 180.00 kcal | P 33.75 g | C 0.00 g | F 3.93 g
+  Broccoli, raw                                      34.00 kcal | P 2.82 g | C 6.64 g | F 0.37 g
+Total: 214.00 kcal
+Exercise saved. Calculated by the database:
+  Jogging, general, self-selected pace               30 min | MET 7.50 | weight used 87.9 kg
+Calories burned (estimate): 329.63 kcal
+Dashboard updated (Last 7 days): /tmp/t44/output/dashboard_demo.png

@@ -139,12 +139,13 @@ def refresh_dashboard(conn, user_id, username, days=stats.DEFAULT_DAYS, show_fac
         say(f"Warning: the dashboard could not be written ({error.__class__.__name__}). Your data is safe.")
 
 
-def record_entry(conn, user_id, username, foods, exercises, text, llm=assistant.call_gemini):
+def record_entry(conn, user_id, username, foods, exercises, text, llm=None):
     """One sentence -> foods and/or exercises -> one preview -> one [y/n] -> save each part -> show the results.
 
     A MEAL row and an EXERCISE row are saved separately: if one fails, the other stays saved
     and the user is told which part failed.
     """
+    llm = llm or assistant.call_gemini               # looked up now, so a test or a rehearsal can replace the AI
     try:
         food_items, exercise_items = assistant.extract_items(text, llm)
     except assistant.AssistantError as error:

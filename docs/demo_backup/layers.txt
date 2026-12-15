@@ -1,0 +1,16 @@
+Backup of a step of docs/demo_script.md, recorded by `python -m tests.demo_rehearsal --save-backup docs/demo_backup` on 2026-12-15.
+The numbers are the real calculations of the system; the AI answer was a stand-in. Show it only if the AI is down.
+
+$ python -m synthetic.demo --layers
+LAYER 1 - staging_records (what the AI step approved, one row per saved meal)
+  id 238164 | MEAL | status PROCESSED | saved 2026-12-15 16:36 (Berlin time)
+  raw_text: I ate 150g of chicken breast and 100g of broccoli and then went jogging for 30 minutes
+  payload:  [{"food_id": 41, "quantity_g": 150.0}, {"food_id": 22, "quantity_g": 100.0}]
+
+LAYER 2 - integration_meals (rows made by the trigger and the stored procedure from that staging row)
+  Chicken, broiler or fryers, breast  150.00 g |   180.00 kcal | P 33.75 g | C 0.00 g | F 3.93 g
+  Broccoli, raw                       100.00 g |    34.00 kcal | P 2.82 g | C 6.64 g | F 0.37 g
+  total of the meal: 214.00 kcal
+
+LAYER 3 - presentation_daily_balance (a read-only view, what the dashboard and the web page read)
+  2026-12-15 | calories in 214.00 | calories out 329.63 | net -115.63 | exercise 30.00 min
