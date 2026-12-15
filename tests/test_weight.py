@@ -107,6 +107,7 @@ def test_heart_rate_table_accepts_valid_and_rejects_invalid_bpm(pg):
 # ---------------------------------------------------------------- upgrade of an old database
 def test_setup_upgrades_a_database_created_before_schema_v2(pg):
     pg.execute("DROP VIEW presentation_weight_progress")
+    pg.execute("DROP VIEW presentation_heart_rate_daily")           # it depends on the heart-rate table (T40)
     pg.execute("ALTER TABLE user_profiles DROP COLUMN target_weight_kg")
     pg.execute("ALTER TABLE users DROP COLUMN is_synthetic")
     pg.execute("DROP TABLE integration_weight_log, integration_heart_rate_readings")

@@ -261,6 +261,18 @@ CREATE TABLE IF NOT EXISTS integration_heart_rate_readings (
 );
 CREATE INDEX IF NOT EXISTS idx_heart_rate_user_ts ON integration_heart_rate_readings (user_id, ts DESC);
 
+-- Heart rate per day (T40). Days are calendar days in Europe/Berlin (the same days as time_bucket('1 day', ts, 'Europe/Berlin'),
+-- which analytics/heart_rate.py uses when TimescaleDB is installed). resting_bpm = average of the readings with context 'rest',
+-- NULL on a day without such readings. The view is plain SQL, so it also works without the TimescaleDB extension.
+CREATE OR REPLACE VIEW presentation_heart_rate_daily AS
+SELECT user_id,
+       (ts AT TIME ZONE 'Europe/Berlin')::date AS day,
+       ROUND(AVG(bpm), 1) AS avg_bpm,
+       ROUND(AVG(bpm) FILTER (WHERE context = 'rest'), 1) AS resting_bpm,
+       MAX(bpm) AS max_bpm
+FROM integration_heart_rate_readings
+GROUP BY user_id, (ts AT TIME ZONE 'Europe/Berlin')::date;
+
 CREATE OR REPLACE VIEW presentation_weight_progress AS
 SELECT w.user_id,
        w.logged_on        AS day,
