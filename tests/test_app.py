@@ -48,7 +48,7 @@ BERLIN = ZoneInfo("Europe/Berlin")
 # ---------------------------------------------------------------- without a database
 def test_importing_app_does_not_start_the_page_and_the_pages_exist():
     assert callable(app.main) and callable(app.setup) and callable(app.run_page)
-    assert list(app.PAGES) == ["🏠 Overview", "✨ Log Meal and Activity", "📋 Meal History", "🏃 Exercise History", "🥑 Food Basket",
+    assert list(app.PAGES) == ["🏠 Overview", "📈 Goal", "❤️ Heart Rate", "🧑‍🏫 Coach", "✨ Log Meal and Activity", "📋 Meal History", "🏃 Exercise History", "🥑 Food Basket",
                                "💪 Fitness Activity", "👤 My Profile", "🎯 Fitness Expectation"]
     assert all(callable(page) for page in app.PAGES.values())
     for name in ("overview", "ai_meal", "meal_history", "exercise_history", "food_database", "fitness_activity", "my_profile", "my_goals"):

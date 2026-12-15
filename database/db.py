@@ -221,11 +221,18 @@ def log_weight(conn, user_id, kg, day=None):
     return kg
 
 
-def get_weights(conn, user_id):
-    """All weights of the user, oldest first."""
+def get_weights(conn, user_id, limit=None):
+    """The weights of the user, oldest first. With `limit`, only the latest `limit` weights (still oldest first)."""
+    if limit is None:
+        return conn.execute(
+            "SELECT logged_on, weight_kg FROM integration_weight_log WHERE user_id = %s ORDER BY logged_on",
+            (user_id,),
+        ).fetchall()
     return conn.execute(
-        "SELECT logged_on, weight_kg FROM integration_weight_log WHERE user_id = %s ORDER BY logged_on",
-        (user_id,),
+        """SELECT logged_on, weight_kg FROM (
+               SELECT logged_on, weight_kg FROM integration_weight_log WHERE user_id = %s ORDER BY logged_on DESC LIMIT %s
+           ) latest ORDER BY logged_on""",
+        (user_id, int(limit)),
     ).fetchall()
 
 
