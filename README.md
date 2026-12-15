@@ -1,4 +1,4 @@
-# AI-Powered Nutrition and Fitness Management System
+# NutriFit AI – AI-Powered Nutrition and Fitness Management System
 
 NutriFit AI is a Python and PostgreSQL application for recording meals and exercise from plain sentences and exploring personal nutrition and fitness data. It has two front ends that share the same code and the same database: a **terminal application** (`main.py`) and a **Streamlit web app** (`app.py`, see [Run the web app](#run-the-web-app)).
 
