@@ -6,7 +6,7 @@ Run with:  python main.py
 import getpass
 
 from analytics import dashboard, stats
-from assistant import assistant, whatif
+from assistant import assistant, recommend, whatif
 from database import db
 from nutrition import targets
 
@@ -20,6 +20,7 @@ HELP = """Commands:
   /goal       choose lose weight, gain muscle or maintain weight
   /history    list your latest meals and exercises
   /ask ...    a what-if question: /ask If I eat 1800 kcal a day, when will I reach my target?
+  /recommend  short suggestions of foods and exercises for you, chosen from our lists (general suggestions, not medical advice)
   /dashboard  rewrite the dashboard image with the key facts: /dashboard 7 (default), /dashboard 30 or /dashboard all
   /logout     end the session
   /help       show this list
@@ -223,6 +224,8 @@ def session(conn, user_id, username):
             set_goal(conn, user_id)
         elif command == "/ask" or command.startswith("/ask "):
             whatif.answer(conn, user_id, text[len("/ask"):], say)
+        elif command == "/recommend":
+            recommend.recommend(conn, user_id, say)
         elif command == "/history":
             show_history(conn, user_id)
         elif command == "/dashboard" or command.startswith("/dashboard "):

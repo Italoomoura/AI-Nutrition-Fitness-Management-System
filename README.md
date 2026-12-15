@@ -212,6 +212,7 @@ The following commands are available after logging in:
 | `/history` | View recent meal entries |
 | `/dashboard` | Write the dashboard image and print the key facts: `/dashboard 7` (default), `/dashboard 30` or `/dashboard all`. With a complete `/profile` it also shows the daily calorie target, today versus the target and protein per kg |
 | `/ask <question>` | A what-if question in plain language, for example `/ask If I eat 1800 kcal a day, when will I reach my target?` or `/ask What if I exercise 30 minutes more every day?`. The AI only turns the question into numbers; the application calculates two estimates (formula, and the TabPFN model when it is installed). Needs a target weight: run `/profile` first. See [docs/ask_command.md](docs/ask_command.md) |
+| `/recommend` | Short suggestions of foods and exercises for the last 14 days. The AI chooses only from lists that the application builds from the database (15 foods, 10 exercises); names outside the lists are dropped. Needs meals in the last 14 days. See [docs/recommend_command.md](docs/recommend_command.md) |
 | `/logout` | Log out of the application |
 | `/help` | Display available commands |
 
@@ -366,7 +367,7 @@ output/                  generated dashboards (not committed)
 
 ## Commands after login
 `/profile` update age, height, weight, activity level - `/goal` lose weight, gain muscle or maintain -
-`/history` latest entries - `/ask` what-if question - `/dashboard 7`, `/dashboard 30` or `/dashboard all` rewrite the dashboard and print the key facts - `/logout` - `/help`.
+`/history` latest entries - `/ask` what-if question - `/recommend` suggestions - `/dashboard 7`, `/dashboard 30` or `/dashboard all` rewrite the dashboard and print the key facts - `/logout` - `/help`.
 Anything else is treated as a meal description.
 
 ## Tests
