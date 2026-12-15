@@ -405,16 +405,16 @@ def test_in_debug_mode_the_real_exception_is_shown(pg, web, monkeypatch):
     assert len(at.exception) == 1 and at.exception[0].message == "division by zero" and not at.error
 
 
-def test_the_log_meal_page_tells_about_exercise_it_does_not_save(pg, web, monkeypatch):
+def test_the_log_meal_page_reviews_the_foods_and_the_exercises_of_one_sentence(pg, web, monkeypatch):
     uid, name = make_user(pg, web)
     monkeypatch.setattr(app.assistant, "extract_items", lambda text, *a, **k: ([{"food_name": "banana", "quantity_g": 100}],
                                                                                 [{"exercise_name": "running", "duration_min": 30}]))
     at = open_app(uid, name, "✨ Log Meal and Activity")
     at.text_area[0].set_value("I ate a banana and ran 30 minutes")
     next(b for b in at.button if b.label == "Analyse Meal").click().run()
-    assert any("running" in w.value and "saves meals only" in w.value for w in at.warning)
-    assert not at.exception and not at.error and not any("No foods detected" in i.value for i in at.info)
-    assert at.subheader[0].value == "Review detected foods"
+    assert not at.exception and not at.error
+    assert not any("saves meals only" in w.value for w in at.warning)
+    assert [s.value for s in at.subheader if s.value.startswith("Review")] == ["Review detected foods", "Review detected exercises"]
 
 
 def test_the_log_meal_page_with_nothing_found_says_so(pg, web, monkeypatch):
@@ -423,13 +423,14 @@ def test_the_log_meal_page_with_nothing_found_says_so(pg, web, monkeypatch):
     at = open_app(uid, name, "✨ Log Meal and Activity")
     at.text_area[0].set_value("hello")
     next(b for b in at.button if b.label == "Analyse Meal").click().run()
-    assert "No foods detected. Try another description." in [i.value for i in at.info] and not at.warning
+    assert "No foods or exercises detected. Try another description." in [i.value for i in at.info] and not at.warning
 
 
-def test_a_sentence_with_only_exercise_does_not_say_that_no_foods_were_detected(pg, web, monkeypatch):
+def test_a_sentence_with_only_exercise_shows_only_the_exercise_review(pg, web, monkeypatch):
     uid, name = make_user(pg, web)
     monkeypatch.setattr(app.assistant, "extract_items", lambda text, *a, **k: ([], [{"exercise_name": "running", "duration_min": 30}]))
     at = open_app(uid, name, "✨ Log Meal and Activity")
     at.text_area[0].set_value("I ran 30 minutes")
     next(b for b in at.button if b.label == "Analyse Meal").click().run()
-    assert any("running" in w.value for w in at.warning) and not any("No foods detected" in i.value for i in at.info)
+    assert [s.value for s in at.subheader if s.value.startswith("Review")] == ["Review detected exercises"]
+    assert not any("No foods" in i.value for i in at.info)

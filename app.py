@@ -768,11 +768,122 @@ def exercise_history():
         disabled=table.empty
     )
 
-# ---------------- AI MEAL LOGGING ----------------
+# ---------------- AI MEAL AND EXERCISE LOGGING ----------------
+
+def review_foods(foods, draft, revision):
+    """The review section of the foods. Returns (resolved, preview, incomplete): the items to save, the table to show, and whether an item
+    is still unfinished."""
+    by_id = {int(f["food_id"]): f for f in foods}
+    st.subheader("Review detected foods")
+    resolved, preview, incomplete = [], [], False
+    for i, item in enumerate(draft["items"]):
+        key = f"meal_{revision}_{i}"
+        st.markdown(f"**Item {i+1}**")
+        st.write(item["food_name"])
+        if st.checkbox("Skip this item", key=key+"_skip"):
+            continue
+        matches = match_food(item["food_name"], foods)
+        ids = [int(f["food_id"]) for f in matches]
+        if len(ids) != 1:
+            st.info("Choose the correct food from the database.")
+        options = [None] + ids + [k for k in by_id if k not in ids]
+        selected = st.selectbox("Food", options, index=1 if len(ids) == 1 else 0,
+            format_func=lambda k: "Select a food" if k is None else by_id[k]["food_name"], key=key+"_food")
+        grams = st.number_input("Quantity (grams)", min_value=0.0, max_value=10000.0,
+            value=float(item["quantity_g"] or 0), step=1.0, format="%.2f", key=key+"_grams")
+        if selected is None or grams < 0.01:
+            incomplete = True
+            st.warning("Select a food and enter a positive quantity, or skip this item.")
+            continue
+        grams = round(grams, 2)
+        row = by_id[selected]
+        nutrients = calculate_nutrients(row, grams)
+        resolved.append({"food_id": selected, "quantity_g": grams})
+        preview.append({"Food": row["food_name"], "Grams": grams, **{k: float(v) for k, v in nutrients.items()}})
+    if preview:
+        st.subheader("Nutrition preview")
+        st.dataframe(pd.DataFrame(preview), hide_index=True, width="stretch")
+        st.metric("Estimated calories", f"{sum(r['calories_kcal'] for r in preview):.2f} kcal")
+        st.caption("Final nutrition values are calculated by PostgreSQL when saved.")
+    return resolved, preview, incomplete
+
+
+def review_exercises(exercises, draft, revision):
+    """The review section of the exercises, the same pattern as the foods: the name is matched with match_food on the exercise table,
+    the duration is a number input in minutes, and every item can be skipped. Returns (resolved, preview, incomplete).
+    No calories are calculated here: the database does it when the exercise is saved."""
+    by_id = {int(e["exercise_id"]): e for e in exercises}
+    st.subheader("Review detected exercises")
+    resolved, preview, incomplete = [], [], False
+    for i, item in enumerate(draft["exercises"]):
+        key = f"exercise_{revision}_{i}"
+        st.markdown(f"**Exercise {i+1}**")
+        st.write(item["exercise_name"])
+        if st.checkbox("Skip this exercise", key=key+"_skip"):
+            continue
+        matches = match_food(item["exercise_name"], exercises, "exercise_name")
+        ids = [int(e["exercise_id"]) for e in matches]
+        if len(ids) != 1:
+            st.info("Choose the correct exercise from the database.")
+        options = [None] + ids + [k for k in by_id if k not in ids]
+        selected = st.selectbox("Exercise", options, index=1 if len(ids) == 1 else 0,
+            format_func=lambda k: "Select an exercise" if k is None else by_id[k]["exercise_name"], key=key+"_exercise")
+        minutes = st.number_input("Duration (minutes)", min_value=0.0, max_value=float(assistant.MAX_MINUTES),
+            value=float(item["duration_min"] or 0), step=1.0, format="%.1f", key=key+"_minutes")
+        if selected is None or minutes < 0.1:
+            incomplete = True
+            st.warning("Select an exercise and enter a positive duration, or skip this exercise.")
+            continue
+        minutes = round(minutes, 1)
+        resolved.append({"exercise_id": selected, "duration_min": minutes})
+        preview.append({"Exercise": by_id[selected]["exercise_name"], "Minutes": minutes, "MET": float(by_id[selected]["met_value"])})
+    if preview:
+        st.subheader("Exercise preview")
+        st.dataframe(pd.DataFrame(preview), hide_index=True, width="stretch")
+        st.caption("The calories burned are an estimate (MET x your weight x hours), calculated by PostgreSQL when saved.")
+    return resolved, preview, incomplete
+
+
+def go_to_profile():
+    st.session_state.navigation = "👤 My Profile"
+
+
+def save_entry(user_id, text, foods, exercises):
+    """Save the meal and the exercise with the two functions of the terminal (db.save_meal, db.save_exercise), each one alone, so that a
+    failure of one never removes the other. Returns {"meal": (state, message), "exercise": (state, message)} for the parts that were given;
+    state is "saved", "failed" (nothing was saved: it can be tried again) or "unknown" (the save could not be verified)."""
+    done = {}
+    if foods:
+        try:
+            with db.connect() as conn:
+                status, error, entries = db.save_meal(conn, user_id, text, foods)
+            if status == "PROCESSED":
+                done["meal"] = ("saved", f"Meal saved: {sum(e['calories_kcal'] for e in entries):.2f} kcal. Open Overview or Meal History.")
+            else:
+                done["meal"] = ("failed", "The meal was not saved. Review the selected foods and quantities.")
+        except Exception as error:
+            logger.error("Saving a meal failed", exc_info=error)
+            done["meal"] = ("unknown", "The save of the meal could not be verified. Check Meal History before trying again.")
+    if exercises:
+        try:
+            with db.connect() as conn:
+                status, error, entries = db.save_exercise(conn, user_id, text, exercises)
+            if status == "PROCESSED":
+                burned = sum(e["calories_burned_kcal"] for e in entries)
+                done["exercise"] = ("saved", f"Exercise saved: {burned:.2f} kcal burned (estimate, calculated by the database). "
+                                             "Open Exercise History.")
+            else:
+                done["exercise"] = ("failed", "The exercise was not saved. Review the selected exercise and duration. "
+                                              "The meal (if any) is not affected.")
+        except Exception as error:
+            logger.error("Saving an exercise failed", exc_info=error)
+            done["exercise"] = ("unknown", "The save of the exercise could not be verified. Check Exercise History before trying again.")
+    return done
+
 
 def ai_meal():
     st.title("✨ Fitness Assistant")
-    st.caption("Describe your meal and Exercise. Only the meal and activity description is sent to Gemini.")
+    st.caption("Describe your meal and exercise. Only the description is sent to Gemini.")
     with st.form("analyse_meal and exercise"):
         text = st.text_area("What did you eat and what is your activity?", max_chars=2000,
                             placeholder="I ate 150g banana and 100g apple and I ran for 30 minutes.")
@@ -786,80 +897,56 @@ def ai_meal():
             try:
                 with st.spinner("Analysing meal and exercise..."):
                     items, exercise_items = assistant.extract_items(text.strip())
-                if exercise_items:
-                    names = ", ".join(str(e["exercise_name"]) for e in exercise_items)
-                    st.warning(f"I also found exercise in your sentence ({names}). This page saves meals only; "
-                               "exercise is saved by the terminal app (describe it there).")
-                if items:
+                if items or exercise_items:
                     st.session_state.meal_revision = st.session_state.get("meal_revision", 0) + 1
-                    st.session_state.meal_draft = {"text": text.strip(), "items": items}
-                elif not exercise_items:
-                    st.info("No foods detected. Try another description.")
+                    st.session_state.meal_draft = {"text": text.strip(), "items": items, "exercises": exercise_items}
+                else:
+                    st.info("No foods or exercises detected. Try another description.")
             except assistant.AssistantError as error:
                 st.error(str(error))
-    notice = st.session_state.pop("meal_notice", None)
-    if notice:
-        st.success(notice)
+    for state, message in st.session_state.pop("meal_notice", None) or []:
+        (st.success if state == "saved" else st.error)(message)
     draft = st.session_state.get("meal_draft")
     if not draft:
         return
+    revision = st.session_state.meal_revision
+    st.write(draft["text"])
     with db.connect() as conn:
-        foods = db.load_foods(conn)
-    by_id = {int(f["food_id"]): f for f in foods}
-    if not by_id:
+        foods = db.load_foods(conn) if draft["items"] else []
+        exercises = db.load_exercises(conn) if draft["exercises"] else []
+        weight = db.get_profile(conn, st.session_state.user_id)["weight_kg"]
+    if draft["items"] and not foods:
         st.warning("Food database is empty.")
         return
-    st.subheader("Review detected foods")
-    st.write(draft["text"])
-    resolved, preview = [], []
-    incomplete = False
-    for i, item in enumerate(draft["items"]):
-        key = f"meal_{st.session_state.meal_revision}_{i}"
-        st.markdown(f"**Item {i+1}**")
-        st.write(item["food_name"])
-        if st.checkbox("Skip this item", key=key+"_skip"):
-            continue
-        matches = match_food(item["food_name"], foods)
-        ids = [int(f["food_id"]) for f in matches]
-        if len(ids) != 1:
-            st.info("Choose the correct food from the database.")
-        options = [None] + ids + [k for k in by_id if k not in ids]
-        selected = st.selectbox("Food", options, index=1 if len(ids)==1 else 0,
-            format_func=lambda k: "Select a food" if k is None else by_id[k]["food_name"], key=key+"_food")
-        grams = st.number_input("Quantity (grams)", min_value=0.0, max_value=10000.0,
-            value=float(item["quantity_g"] or 0), step=1.0, format="%.2f", key=key+"_grams")
-        if selected is None or grams < 0.01:
-            incomplete = True
-            st.warning("Select a food and enter a positive quantity, or skip this item.")
-            continue
-        grams = round(grams, 2)
-        row = by_id[selected]
-        nutrients = calculate_nutrients(row, grams)
-        resolved.append({"food_id": selected, "quantity_g": grams})
-        preview.append({"Food": row["food_name"], "Grams": grams,
-                        **{k: float(v) for k,v in nutrients.items()}})
-    if preview:
-        st.subheader("Nutrition preview")
-        st.dataframe(pd.DataFrame(preview), hide_index=True, width="stretch")
-        st.metric("Estimated calories", f"{sum(r['calories_kcal'] for r in preview):.2f} kcal")
-        st.caption("Final nutrition values are calculated by PostgreSQL when saved.")
+    if draft["exercises"] and not exercises:
+        st.warning("Exercise database is empty.")
+        return
+    resolved_foods, resolved_exercises, incomplete = [], [], False
+    if draft["items"]:
+        resolved_foods, _, incomplete = review_foods(foods, draft, revision)
+    if draft["exercises"]:
+        resolved_exercises, _, unfinished = review_exercises(exercises, draft, revision)
+        incomplete = incomplete or unfinished
+    no_weight = bool(resolved_exercises) and weight is None
+    if no_weight:
+        st.warning("Your profile has no weight, and the calories burned need it. Add your weight in My Profile first, or skip the exercise. "
+                   "Nothing is saved until then.")
+        st.button("Open My Profile", on_click=go_to_profile)
     left, right = st.columns(2)
-    if left.button("Confirm & Save", type="primary", disabled=incomplete or not resolved):
+    if left.button("Confirm & Save", type="primary", disabled=incomplete or no_weight or not (resolved_foods or resolved_exercises)):
         # Consume the draft before writing so a rerun cannot resubmit it.
         st.session_state.pop("meal_draft", None)
-        try:
-            with db.connect() as conn:
-                status, error, entries = db.save_meal(conn, st.session_state.user_id, draft["text"], resolved)
-            if status == "PROCESSED":
-                st.session_state.meal_notice = f"Meal saved: {sum(e['calories_kcal'] for e in entries):.2f} kcal. Open Overview or Meal History."
-                st.rerun()
-            else:
-                st.session_state.meal_draft = draft
-                st.error("Meal was not saved. Review the selected foods and quantities.")
-        except Exception as error:
-            logger.error("Saving a meal failed", exc_info=error)
-            st.error("Save result could not be verified. Check Meal History before trying again.")
-    if right.button("Cancel meal"):
+        done = save_entry(st.session_state.user_id, draft["text"], resolved_foods, resolved_exercises)
+        st.session_state.meal_notice = list(done.values())
+        retry = {"text": draft["text"], "items": draft["items"] if done.get("meal", ("",))[0] == "failed" else [],
+                 "exercises": draft["exercises"] if done.get("exercise", ("",))[0] == "failed" else []}
+        if retry["items"] or retry["exercises"]:        # only the part that failed stays in the review; what was saved is never saved twice
+            st.session_state.meal_draft = retry        # same revision: the choices the user made stay in the widgets
+        if "exercise" in done:
+            cached_heart_report.clear()                 # the Heart Rate and Coach pages remember their data for 5 minutes
+            cached_comparison.clear()
+        st.rerun()
+    if right.button("Cancel"):
         st.session_state.pop("meal_draft", None)
         st.rerun()
 
@@ -1243,7 +1330,7 @@ def main():
             f"Logged in as {st.session_state.username}"
         )
 
-        page = st.radio("Navigation", list(PAGES))
+        page = st.radio("Navigation", list(PAGES), key="navigation")
 
         st.divider()
 

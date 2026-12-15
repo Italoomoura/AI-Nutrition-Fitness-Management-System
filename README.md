@@ -279,6 +279,10 @@ Open http://localhost:8501.
 
 * **Log in** with an account of the terminal app, or use *Create Account* on the first page. The generated demo users (`synth_...`) cannot log in: they have no password.
 * **Pages** (sidebar): Overview, Goal, Heart Rate, Coach, Log Meal and Activity, Meal History, Exercise History, Food Basket, Fitness Activity, My Profile and Fitness Expectation.
+* **Log Meal and Activity** records a meal and an exercise from one sentence, like the terminal (for example: *I ran for 30 minutes and ate 100 g of rice*). The AI only finds the names and
+  quantities; you review two sections (foods, exercises: matched name, grams or minutes, skip), then one button saves both with `db.save_meal` and `db.save_exercise`. The calories burned are
+  calculated by the database and shown as an estimate. Without a weight in My Profile the exercise cannot be saved (the page says so and has a button to My Profile). The meal and the exercise are
+  saved one by one: if one fails, the other stays saved and only the failed one stays in the review. Cancel saves nothing. Saved exercises are in *Exercise History*.
 * **Overview** shows the same numbers as the terminal command `/dashboard` (both use `analytics.stats.compute_stats`). Choose Today, Last 7 days, Last 30 days or All time.
   The calorie target (with its label "general estimate, not medical advice") needs age, sex, height, weight, activity level and a goal: set them in My Profile and Fitness Expectation.
 * **Goal** shows the weight history (table `integration_weight_log`), the target weight as a line and the forecast as dashed lines (the formula of T35 at your average intake of the
