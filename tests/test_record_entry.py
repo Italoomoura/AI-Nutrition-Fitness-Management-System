@@ -23,7 +23,7 @@ def new_user(pg, weight=70):
     return uid, name
 
 
-def record(pg, monkeypatch, tmp_path, uid, name, answers, llm_output=BOTH):
+def record(pg, monkeypatch, tmp_path, uid, name, answers, llm_output=BOTH, sentence=SENTENCE):
     monkeypatch.setattr(dashboard.config, "OUTPUT_DIR", tmp_path)
     out, it, asked = [], iter(answers), []
     monkeypatch.setattr(main, "say", lambda t="": out.append(str(t)))
@@ -31,7 +31,7 @@ def record(pg, monkeypatch, tmp_path, uid, name, answers, llm_output=BOTH):
     refreshed = []
     original = main.refresh_dashboard
     monkeypatch.setattr(main, "refresh_dashboard", lambda *a: (refreshed.append(a), original(*a))[1])
-    main.record_entry(pg, uid, name, db.load_foods(pg), db.load_exercises(pg), SENTENCE, llm=lambda t: llm_output)
+    main.record_entry(pg, uid, name, db.load_foods(pg), db.load_exercises(pg), sentence, llm=lambda t: llm_output)
     return "\n".join(out), asked, refreshed
 
 
@@ -53,10 +53,75 @@ def test_food_and_exercise_in_one_sentence_save_both_and_refresh_the_dashboard(p
     assert f"{calculate_burned(met, 70, 30)} kcal" in text
 
 
+def test_30_min_running_and_100g_rice_save_together(pg, monkeypatch, tmp_path):
+    uid, name = new_user(pg, weight=70)
+
+    mixed_output = json.dumps({
+        "foods": [
+            {
+                "food_name": "Rice, white, medium-grain, raw, unenriched",
+                "quantity_g": 100
+            }
+        ],
+        "exercises": [
+            {
+                "exercise_name": "Running, curved treadmill, 3.0-3.9 mph",
+                "duration_min": 30
+            }
+        ]
+    })
+
+    text, asked, refreshed = record(
+        pg, monkeypatch, tmp_path, uid, name, ["y"],
+        llm_output=mixed_output
+    )
+
+    meals = db.get_history(pg, uid)
+    exercises = db.get_exercises(pg, uid)
+
+    assert asked == ["Save this? [y/n]: "]
+    assert "Meal saved." in text
+    assert "Exercise saved." in text
+
+    assert len(meals) == 1
+    assert len(exercises) == 1
+
+    assert meals[0]["food_name"] == "Rice, white, medium-grain, raw, unenriched"
+    assert float(meals[0]["quantity_g"]) == 100
+
+    assert exercises[0]["exercise_name"] == "Running, curved treadmill, 3.0-3.9 mph"
+    assert float(exercises[0]["duration_min"]) == 30
+
+    assert len(refreshed) == 1
+    assert (tmp_path / f"dashboard_{name}.png").exists()
+
+    met = pg.execute(
+        "SELECT met_value FROM integration_exercise_items WHERE exercise_name = %s",
+        ("Running, curved treadmill, 3.0-3.9 mph",)
+    ).fetchone()["met_value"]
+
+    assert exercises[0]["calories_burned_kcal"] == calculate_burned(met, 70, 30)
+
+
 def test_answering_n_saves_nothing(pg, monkeypatch, tmp_path):
     uid, name = new_user(pg)
     text, _, refreshed = record(pg, monkeypatch, tmp_path, uid, name, ["n"])
     assert "Nothing was saved" in text and staging_count(pg, uid) == 0 and refreshed == []
+
+
+def test_cancelling_exercise_and_meal_saves_nothing(pg, monkeypatch, tmp_path):
+    uid, name = new_user(pg)
+
+    text, asked, refreshed = record(
+        pg, monkeypatch, tmp_path, uid, name, ["cancel"]
+    )
+
+    assert "Cancelled. Nothing was saved." in text
+    assert asked == ["Save this? [y/n]: "]
+    assert staging_count(pg, uid) == 0
+    assert db.get_history(pg, uid) == []
+    assert db.get_exercises(pg, uid) == []
+    assert refreshed == []
 
 
 def test_exercise_without_profile_weight_asks_for_profile_before_anything(pg, monkeypatch, tmp_path):

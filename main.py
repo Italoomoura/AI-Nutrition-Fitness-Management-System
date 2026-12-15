@@ -5,18 +5,25 @@ Run with:  python main.py
 """
 import getpass
 
-from analytics import dashboard
-from assistant import assistant
+from analytics import compare, dashboard, heart_rate, stats
+from assistant import assistant, recommend, whatif
 from database import db
+from nutrition import targets
 
 ACTIVITY = ["sedentary", "light", "moderate", "active", "very_active"]
 GOALS = {"1": "lose_weight", "2": "gain_muscle", "3": "maintain"}
+SEXES = {"male": "male", "m": "male", "female": "female", "f": "female"}
 
 HELP = """Commands:
-  /profile    view or update age, height, weight and activity level (weight is needed for exercises)
+  /profile    view or update age, height, weight, target weight, sex and activity level (weight is needed for exercises)
+  /weight 82.5  save today's weight (kg) in your weight history
   /goal       choose lose weight, gain muscle or maintain weight
   /history    list your latest meals and exercises
-  /dashboard  rewrite the dashboard image now
+  /heartrate  heart-rate summary of the last 7 days (average, resting, highest, zones) and a chart
+  /ask ...    a what-if question: /ask If I eat 1800 kcal a day, when will I reach my target?
+  /compare    how you compare with similar users (same goal and age group) in calories, exercise and weight, last 8 weeks
+  /recommend  short suggestions of foods and exercises for you, chosen from our lists (general suggestions, not medical advice)
+  /dashboard  rewrite the dashboard image with the key facts: /dashboard 7 (default), /dashboard 30 or /dashboard all
   /logout     end the session
   /help       show this list
 Anything else is a description of what you ate and/or did, for example:
@@ -48,6 +55,18 @@ def _number(prompt, low, high, current=None, cast=float):
         say(f"Please type a value between {low} and {high}.")
 
 
+def _ask_sex(current):
+    """male / female, or Enter to keep the current value (or skip when there is none)."""
+    shown = f" [{current}]" if current else ""
+    while True:
+        answer = ask(f"Sex (male or female, Enter to skip){shown}: ").strip().lower()
+        if not answer:
+            return current
+        if answer in SEXES:
+            return SEXES[answer]
+        say("Please type male or female, or press Enter to skip.")
+
+
 def update_profile(conn, user_id):
     profile = db.get_profile(conn, user_id)
     say("Press Enter to keep the value in brackets.")
@@ -56,9 +75,25 @@ def update_profile(conn, user_id):
     weight = _number("Weight (kg)", 20, 400, profile["weight_kg"])
     say("Activity level: " + ", ".join(f"{i}={a}" for i, a in enumerate(ACTIVITY, 1)))
     level = _number("Activity level number", 1, 5, None, int)
-    db.update_profile(conn, user_id, age=age, height_cm=height, weight_kg=weight,
+    sex = _ask_sex(profile.get("sex"))
+    current_target = profile.get("target_weight_kg")
+    target = _number("Target weight (kg)", 30, 300, float(current_target) if current_target is not None else None)
+    db.update_profile(conn, user_id, age=age, height_cm=height, weight_kg=weight, sex=sex, target_weight_kg=target,
                       activity_level=ACTIVITY[level - 1] if level else profile["activity_level"])
     say("Profile saved.")
+    line = targets.format_target(db.get_profile(conn, user_id))
+    if line:
+        say(line)
+
+
+def log_weight(conn, user_id, argument):
+    """/weight 82.5 saves today's weight; typing it again on the same day replaces it."""
+    try:
+        kg = db.log_weight(conn, user_id, argument.replace(",", "."))
+    except ValueError as error:
+        say(f"{error} Example: /weight 82.5")
+        return
+    say(f"Weight saved: {format(kg.normalize(), 'f')} kg.")
 
 
 def set_goal(conn, user_id):
@@ -88,20 +123,29 @@ def show_history(conn, user_id):
         say(line)
 
 
-def refresh_dashboard(conn, user_id, username):
+def refresh_dashboard(conn, user_id, username, days=stats.DEFAULT_DAYS, show_facts=False):
+    """Write the dashboard image for the last `days` days (None = all time); optionally print the key facts."""
     try:
-        path = dashboard.write_dashboard(db.get_entries_for_dashboard(conn, user_id), username)
-        say(f"Dashboard updated: {path}")
+        entries = db.get_entries_for_dashboard(conn, user_id)
+        profile = db.get_profile(conn, user_id)
+        path = dashboard.write_dashboard(entries, username, days=days, profile=profile)
+        say(f"Dashboard updated ({stats.period_label(days)}): {path}")
+        if show_facts:
+            for line in dashboard.summary_lines(entries, days):
+                say(line)
+            if targets.calorie_target(profile) is None:
+                say(stats.TARGET_HINT)
     except Exception as error:  # the data is already saved; only warn
         say(f"Warning: the dashboard could not be written ({error.__class__.__name__}). Your data is safe.")
 
 
-def record_entry(conn, user_id, username, foods, exercises, text, llm=assistant.call_gemini):
+def record_entry(conn, user_id, username, foods, exercises, text, llm=None):
     """One sentence -> foods and/or exercises -> one preview -> one [y/n] -> save each part -> show the results.
 
     A MEAL row and an EXERCISE row are saved separately: if one fails, the other stays saved
     and the user is told which part failed.
     """
+    llm = llm or assistant.call_gemini               # looked up now, so a test or a rehearsal can replace the AI
     try:
         food_items, exercise_items = assistant.extract_items(text, llm)
     except assistant.AssistantError as error:
@@ -177,12 +221,27 @@ def session(conn, user_id, username):
             say(HELP)
         elif command == "/profile":
             update_profile(conn, user_id)
+        elif command == "/weight" or command.startswith("/weight "):
+            log_weight(conn, user_id, text[len("/weight"):].strip())
         elif command == "/goal":
             set_goal(conn, user_id)
+        elif command == "/ask" or command.startswith("/ask "):
+            whatif.answer(conn, user_id, text[len("/ask"):], say)
+        elif command == "/recommend":
+            recommend.recommend(conn, user_id, say)
+        elif command == "/compare":
+            compare.run_command(conn, user_id, say)
+        elif command == "/heartrate":
+            heart_rate.run_command(conn, user_id, username, say)
         elif command == "/history":
             show_history(conn, user_id)
-        elif command == "/dashboard":
-            refresh_dashboard(conn, user_id, username)
+        elif command == "/dashboard" or command.startswith("/dashboard "):
+            try:
+                days = stats.parse_period(text[len("/dashboard"):])
+            except ValueError as error:
+                say(str(error))
+            else:
+                refresh_dashboard(conn, user_id, username, days, show_facts=True)
         elif text.startswith("/"):
             say("Unknown command. Type /help.")
         else:

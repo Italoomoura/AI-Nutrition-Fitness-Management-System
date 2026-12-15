@@ -1,0 +1,11 @@
+Backup of a step of docs/demo_script.md, recorded by `python -m tests.demo_rehearsal --save-backup docs/demo_backup` on 2026-12-15.
+The numbers are the real calculations of the system; the AI answer was a stand-in. Show it only if the AI is down.
+
+> /recommend
+Suggestions for the last 14 days (the food list was chosen for: fibre):
+Foods to consider:
+  - Raspberries, raw: helps with the part of the diet that is low
+  - Blackberries, raw: helps with the part of the diet that is low
+Exercises to consider:
+  - Bicycling, general (about 90 min per week): easy to repeat every week
+(general suggestions, not medical advice)
