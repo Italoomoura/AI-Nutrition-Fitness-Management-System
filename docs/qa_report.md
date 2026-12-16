@@ -1,123 +1,136 @@
-# NutriFit AI - Manual QA Testing Report
+# NutriFit AI — Manual QA Report
 
-## 1. Test Environment
+## 1. Objective
 
-- Tester: Mehejabin
-- Test date: 16 December 2026
-- Branch: `feature/manual-qa-testing`
-- Tested commit: `6546c00`
-- Operating system: Windows 11 Pro
-- Installation method: README Option A (Docker)
-- Docker Engine: 29.10.2
-- Docker Compose: v5.8.1
-- Database: PostgreSQL with TimescaleDB
-- Database host port: 5433
-- Application: Streamlit
-- Primary test account: `qa_test_user_a`
+Evaluate the application's core user workflows through manual testing using fresh test accounts, document the results, and provide screenshot evidence suitable for the README and project presentation.
 
-## 2. Objective
+## 2. Test Environment
 
-Verify the core application workflows through manual end-to-end testing, document successful and unsuccessful tests, and collect screenshots for the README and presentation. No Python source changes are part of this QA task.
+| Item | Details |
+| --- | --- |
+| Tester | Mehejabin |
+| Testing branch | `feature/manual-qa-testing` |
+| Operating environment | Windows / PowerShell |
+| Application interface | Streamlit |
+| Installation method | Docker-based setup; fresh installation not independently documented |
+| Testing method | Manual functional testing |
+| Account usernames | demo |
+| Test date | 16 December 2026 |
 
-## 3. Test Results
+## 3. Test Scope and Method
 
-PASS and FAIL reflect the tester's reported outcomes. Where detailed observations were not supplied, the actual result records only the reported outcome. PENDING means the test has not been confirmed. A dash indicates no dedicated screenshot was supplied.
+The test scope covers installation and startup, authentication, profile management, fitness goals, meal logging, exercise logging, Overview filters, additional features, CSV export, logout, and account isolation in both directions.
 
-| ID | Feature | Test steps | Expected result | Actual result | Status | Evidence |
-|---|---|---|---|---|---|---|
-| TC01 | Docker installation | Follow README Option A; start Docker database on port 5433; initialize tables and verify hypertable. | Database starts and initializes successfully. | Database healthy; 100 foods and 30 exercises loaded; heart-rate hypertable verified. | PASS | [Screenshot](screenshots/TC01_docker_installation.png) |
-| TC02 | Application startup | Run `python -m streamlit run app.py` and open localhost:8501. | Application loads. | Streamlit UI loaded successfully. | PASS | [Overview](screenshots/02_overview_last_7_days.png) |
-| TC03 | Register account A | Register a new test account. | Account is created. | Registration reported successful. | PASS | - |
-| TC04 | Duplicate registration | Attempt to register an existing username. | Duplicate registration is rejected. | Duplicate registration test passed; exact message not recorded. | PASS | - |
-| TC05 | Invalid login | Attempt login with incorrect credentials. | Login is rejected. | Invalid login test passed; exact message not recorded. | PASS | - |
-| TC06 | Valid login | Log in with valid credentials. | Authenticated session opens. | Logged in as `qa_test_user_a`. | PASS | [Screenshot](screenshots/02_overview_last_7_days.png) |
-| TC07 | Complete profile | Enter required profile details and save. | Profile is saved. | Profile completion reported successful. | PASS | - |
-| TC08 | Set fitness goal | Select a fitness goal and save. | Selected goal is saved. | Goal-setting test passed. | PASS | - |
-| TC09 | Edit profile | Change profile information and save. | Updated information is saved. | Profile editing reported successful. | PASS | - |
-| TC10 | Profile persistence | Reopen the profile after saving. | Saved values remain available. | Profile persistence test passed. | PASS | - |
-| TC11 | Meal with grams | Enter a meal with explicit gram quantities. | Meal is processed with the supplied quantities. | Meal-with-grams test passed. | PASS | - |
-| TC12 | Meal without grams | Enter a meal without gram quantities. | Application handles missing quantities appropriately. | Meal-without-grams test passed; exact quantity handling not recorded. | PASS | - |
-| TC13 | Cancel before saving | Cancel a meal preview and check history. | Cancelled meal is not saved. | Cancellation test passed. | PASS | - |
-| TC14 | Confirm meal | Confirm a meal preview. | Meal is saved. | Meal confirmation reported successful. | PASS | - |
-| TC15 | Meal history | Open Meal History after confirming a meal. | Saved meals are displayed. | Meal history test passed. | PASS | - |
-| TC16 | Log exercise | Enter an exercise and duration; confirm saving. | Exercise is saved through the web app. | Exercise logging reported successful. | PASS | - |
-| TC17 | Exercise history | Open Exercise History after saving an exercise. | Saved exercise is displayed. | Exercise history test passed. | PASS | - |
-| TC18 | Overview Today | Select Today in Overview. | Today's data is displayed. | Today filter test passed. | PASS | [Screenshot](screenshots/01_overview_today.png) |
-| TC19 | Overview Last 7 days | Select Last 7 days in Overview. | Seven-day range and statistics are displayed. | 10-16 December 2026; 623.5 kcal, 2 entries and 1 logged day displayed. | PASS | [Screenshot](screenshots/02_overview_last_7_days.png) |
-| TC20 | Overview Last 30 days | Select Last 30 days in Overview. | Thirty-day data range is displayed. | Last 30 days filter test passed. | PASS | - |
-| TC21 | Overview All time | Opened Overview and selected All time. | All available account records are displayed. | The All time filter worked successfully. | PASS | - |Tester reported insufficient data; full result could not be verified. | FAIL | Screenshot pending |
-| TC22 | Exercise balance chart | Open Overview and inspect the exercise balance chart. | Exercise balance chart is displayed. | Chart test passed; numerical reconciliation not recorded. | PASS | [Screenshot](screenshots/03_exercise_balance_chart.png) |
-| TC23 | Export CSV | Use the CSV export feature and check the download. | CSV export succeeds. | CSV export test passed; detailed file contents not recorded. | PASS | - |
-| TC24 | Logout | Click Logout. | Authenticated session ends. | Logout reported successful. | PASS | - |
-| TC25 | Register account B | Register a second test account. | A separate account is created. | Second account registration reported successful. | PASS | - |
-| TC26 | Meal data isolation | Log in as account B and check Meal History for account A records. | Account A meals are not visible to account B. | Meal isolation test passed. | PASS | - |
-| TC27 | Exercise data isolation | Log in as account B and check Exercise History for account A records. | Account A exercises are not visible to account B. | Exercise isolation test passed. | PASS | - |
-| TC28 | Reverse account isolation | Save data as account B, return to account A and check histories. | Account B records are not visible to account A. | Result not confirmed. | PENDING | - |
-| TC29 | Goal / forecast with limited data | Open Goal with limited historical meal data. | Goal page handles insufficient data and forecast can be evaluated when prerequisites are met. | Weight chart and informative message displayed; automatic forecast unavailable because of insufficient data. | FAIL | [Screenshot](screenshots/TC29_goal_insufficient_data.png) |
-| TC30 | Heart Rate empty-data handling | Open Heart Rate with Last 7 days selected. | Informative message is displayed when readings are unavailable. | Page displayed the no-heart-rate-data message. | PASS | [Screenshot](screenshots/TC30_heart_rate_no_data.png) |
-| TC31 | Coach AI suggestions | Open Coach and click Get suggestions. | AI-generated food and exercise suggestions are displayed. | AI service unavailable message displayed; no suggestions generated. | FAIL | [Screenshot](screenshots/FAIL_TC31_coach_ai_service.png) |
+The following table records the planned test actions, expected outcomes, and tester-reported results. All 35 cases were marked PASS by the tester. No additional case-specific observations were supplied; actual-result descriptions therefore indicate reported agreement with the expected outcome rather than independently recorded measurements or messages.
 
-## 4. Failed Test Cases and Reproduction Steps
+## 4. Manual Test Results
 
-### TC29 - Goal forecast unavailable with limited data
+| ID | Test case | Test action | Expected result | Actual result (tester-reported) | Status |
+| --- | --- | --- | --- | --- | --- |
+| TC01 | Docker installation | Check Docker database service status. | Database service is running and ready. | Expected outcome reported as met. | PASS |
+| TC02 | Streamlit startup | Launch the Streamlit application. | Application opens successfully. | Expected outcome reported as met. | PASS |
+| TC03 | Register Account A | Register a fresh test account. | Account is created successfully. | Expected outcome reported as met. | PASS |
+| TC04 | Duplicate registration | Attempt registration with an existing username. | Duplicate registration is rejected. | Expected outcome reported as met. | PASS |
+| TC05 | Invalid login | Attempt login with an incorrect password. | Invalid credentials are rejected. | Expected outcome reported as met. | PASS |
+| TC06 | Valid login | Log in using valid credentials. | User is authenticated successfully. | Expected outcome reported as met. | PASS |
+| TC07 | Complete profile | Complete required profile fields and save. | Profile information is saved. | Expected outcome reported as met. | PASS |
+| TC08 | Set fitness goal | Select and save a fitness goal. | Selected goal is saved. | Expected outcome reported as met. | PASS |
+| TC09 | Set target weight | Enter and save a target weight. | Target weight is saved. | Expected outcome reported as met. | PASS |
+| TC10 | Edit profile | Modify profile information and save. | Updated information is saved. | Expected outcome reported as met. | PASS |
+| TC11 | Profile persistence | Navigate away and reopen the profile. | Saved changes are retained. | Expected outcome reported as met. | PASS |
+| TC12 | Meal with grams | Submit a meal containing explicit gram quantities. | Food items and quantities are processed correctly. | Expected outcome reported as met. | PASS |
+| TC13 | Meal without grams | Submit a meal without gram quantities. | Missing quantities are handled appropriately. | Expected outcome reported as met. | PASS |
+| TC14 | Missing quantity handling | Follow the applicable quantity-handling workflow. | Meal preview is generated after quantity handling. | Expected outcome reported as met. | PASS |
+| TC15 | Cancel meal | Create a meal preview and cancel before saving. | Meal entry is cancelled. | Expected outcome reported as met. | PASS |
+| TC16 | Cancelled meal not saved | Check Meal History after cancellation. | Cancelled entry is absent from history. | Expected outcome reported as met. | PASS |
+| TC17 | Confirm and save meal | Confirm a meal preview. | Meal is saved successfully. | Expected outcome reported as met. | PASS |
+| TC18 | Meal History | Open Meal History after saving a meal. | Confirmed meal and nutrition information are displayed. | Expected outcome reported as met. | PASS |
+| TC19 | Log exercise | Submit and confirm an exercise entry. | Exercise is saved successfully. | Expected outcome reported as met. | PASS |
+| TC20 | Exercise History | Open Exercise History. | Exercise, duration and calories burned are displayed. | Expected outcome reported as met. | PASS |
+| TC21 | Exercise balance chart | Open the exercise balance chart. | Exercise and calorie balance data are displayed. | Expected outcome reported as met. | PASS |
+| TC22 | Overview: Today | Select Today in Overview. | Current-day records are displayed. | Expected outcome reported as met. | PASS |
+| TC23 | Overview: Last 7 days | Select Last 7 days in Overview. | Records for the seven-day period are displayed. | Expected outcome reported as met. | PASS |
+| TC24 | Overview: Last 30 days | Select Last 30 days in Overview. | Records for the thirty-day period are displayed. | Expected outcome reported as met. | PASS |
+| TC25 | Overview: All time | Select All time in Overview. | Available account records are displayed. | Expected outcome reported as met. | PASS |
+| TC26 | Fitness Expectation | Open the Fitness Expectation page. | Saved goal and weight information are displayed. | Expected outcome reported as met. | PASS |
+| TC27 | Weight prediction graph | Check the weight projection with required inputs available. | A valid projection is displayed. | Expected outcome reported as met. | PASS |
+| TC28 | Heart Rate | Open the Heart Rate page. | Heart-rate information or an appropriate no-data message is displayed. | Expected outcome reported as met. | PASS |
+| TC29 | Coach AI suggestions | Request suggestions from the Coach page. | AI food and exercise suggestions are generated. | Expected outcome reported as met. | PASS |
+| TC30 | CSV export | Export and open the CSV file. | A valid CSV containing relevant account records is available. | Expected outcome reported as met. | PASS |
+| TC31 | Logout | Log out of the application. | Session ends and the login page appears. | Expected outcome reported as met. | PASS |
+| TC32 | Register and login Account B | Create and log in to a second account. | A separate account is accessible. | Expected outcome reported as met. | PASS |
+| TC33 | Meal data isolation | Check Account B Meal History for Account A records. | Account A meals are not visible in Account B. | Expected outcome reported as met. | PASS |
+| TC34 | Exercise data isolation | Check Account B Exercise History for Account A records. | Account A exercises are not visible in Account B. | Expected outcome reported as met. | PASS |
+| TC35 | Reverse account isolation | Save distinct records in Account B, switch to Account A and check histories. | Account B records are not visible in Account A. | Expected outcome reported as met. | PASS |
 
-- Steps to reproduce: Log in as `qa_test_user_a` with fewer than three days of meal records in the last 14 days. Open Goal and inspect the weight chart and forecast section.
-- Expected: The page handles missing data gracefully; automatic forecast is available when its data requirements are met.
-- Actual: The chart loaded and the page explained that at least three days of meals in the last 14 days are required for an average-intake forecast. The automatic forecast was not verified. Millisecond-level timestamps were visible on the chart axis.
-- Classification: Data-limited verification, not a confirmed forecast defect. Empty-data handling worked. Chart axis formatting is a potential UI issue.
-- Retest: Supply sufficient historical data and test the automatic forecast; separately test the manual calorie forecast form.
+## 5. Failed Test Cases and Reproduction Steps
 
-![Goal insufficient data](screenshots/TC29_goal_insufficient_data.png)
+No failed test cases were reported during this test run. Failure reproduction steps and failure screenshots are therefore not applicable. This does not establish that the application is free of defects.
 
-### TC31 - Coach AI suggestions unavailable
+## 6. Screenshot Evidence
 
-- Steps to reproduce: Start the app, log in as `qa_test_user_a`, open Coach, click Get suggestions and observe the response.
-- Expected: Food and exercise suggestions are generated.
-- Actual: The application displayed "The AI service is not available right now. Try again in a moment." No suggestions were generated.
-- Classification: Observed functional failure. Root cause unconfirmed; API configuration, availability, model compatibility and quota are possible investigation areas, not established causes.
-- Retest: Retry the request and investigate the AI service configuration and logs if the failure persists.
+The following ten non-empty screenshot files were listed in the tester's `docs/screenshots/` directory. Their intended subjects are identified from their filenames; image contents have not been independently reviewed for this report.
 
-![Coach AI service failure](screenshots/FAIL_TC31_coach_ai_service.png)
+| Screenshot | Related test or feature |
+| --- | --- |
+| [01_overview_today.png](screenshots/01_overview_today.png) | TC22 — Today |
+| [02_overview_last_7_days.png](screenshots/02_overview_last_7_days.png) | TC23 — Last 7 days |
+| [03_exercise_balance_chart.png](screenshots/03_exercise_balance_chart.png) | TC21 — Exercise balance chart |
+| [04_overview_last_30_days.png](screenshots/04_overview_last_30_days.png) | TC24 — Last 30 days |
+| [05_overview_all_time.png](screenshots/05_overview_all_time.png) | TC25 — All time |
+| [06_user_profile.png](screenshots/06_user_profile.png) | TC07 — User profile |
+| [07_fitness_goal.png](screenshots/07_fitness_goal.png) | TC08 — Fitness goal |
+| [08_weight_prediction_graph.png](screenshots/08_weight_prediction_graph.png) | TC27 — Weight prediction graph |
+| [09_heart_rate.png](screenshots/09_heart_rate.png) | TC28 — Heart Rate |
+| [10_coach_ai.png](screenshots/10_coach_ai.png) | TC29 — Coach AI |
 
-## 5. Selected Screenshots for README and Slides
+### Selected Screenshots for README and Presentation
 
-### 1. Overview - Today
+**1. Overview — Today**
 
 ![Overview Today](screenshots/01_overview_today.png)
 
-### 2. Overview - Last 7 days
+**2. Overview — Last 7 Days**
 
-![Overview Last 7 days](screenshots/02_overview_last_7_days.png)
+![Overview Last 7 Days](screenshots/02_overview_last_7_days.png)
 
-### 3. Exercise balance chart
+**3. Exercise Balance Chart**
 
-![Exercise balance chart](screenshots/03_exercise_balance_chart.png)
+![Exercise Balance Chart](screenshots/03_exercise_balance_chart.png)
 
-Additional evidence: [Docker installation](screenshots/TC01_docker_installation.png), [Goal insufficient data](screenshots/TC29_goal_insufficient_data.png), [Heart Rate empty state](screenshots/TC30_heart_rate_no_data.png), and [Coach failure](screenshots/FAIL_TC31_coach_ai_service.png).
-
-## 6. Final Summary
+## 7. Test Summary
 
 | Metric | Result |
-|---|---:|
-| Total planned tests | 31 |
-| Executed tests with reported outcomes | 30 |
-| Passed | 27 |
-| Failed | 3 |
-| Pending | 1 |
-| Pass rate among executed tests | 90.00% |
-| Test completion | 96.77% |
-| Collected screenshot files | 7 |
+| --- | ---: |
+| Total test cases | 35 |
+| Reported executed | 35 |
+| Passed | 35 |
+| Failed | 0 |
+| Pending | 0 |
+| Blocked | 0 |
+| Not applicable | 0 |
+| Reported completion rate | 100% |
+| Reported pass rate | 100% |
 
-The tester reported successful core registration, login, profile, goal-setting, meal logging, exercise logging, history, CSV export and logout workflows. Forward meal and exercise account isolation tests passed. Reverse account isolation remains pending. Coach suggestions failed during testing. All time and automatic goal forecast verification were limited by insufficient data.
+Pass rate = passed cases / executed cases × 100 = 35 / 35 × 100 = 100%.
 
-## 7. Limitations and Submission Readiness
+## 8. Acceptance Criteria
 
-- TC21 requires a dedicated screenshot before the failure-evidence acceptance criterion is satisfied.
-- TC28 remains pending; complete reverse account isolation to strengthen the security verification.
-- TC29 automatic and manual forecasts and TC30 populated heart-rate charts have not been fully verified.
-- Coach comparison statistics were unavailable due to insufficient historical and cohort data; populated comparisons were not verified.
-- The Coach AI failure root cause is not confirmed.
-- Automated tests against the separate Docker test database were not verified as part of this report.
-- Seven screenshot filenames were reported. The newly saved files were not independently inspected when compiling this report; confirm that each image matches its caption and contains no credentials.
-- The Coach screenshot link assumes the file is renamed to `FAIL_TC31_coach_ai_service.png` as instructed.
-- The report exceeds the minimum of 20 test items, but submission is not fully ready until missing failure evidence is collected. Only `docs/qa_report.md` and `docs/screenshots/` should be included in the QA pull request to `develop`. Do not include `.env`, `.env.qa-backup` or Python source changes.
+| Requirement | Assessment |
+| --- | --- |
+| At least 20 test items | Met: 35 documented cases |
+| Record actions, expected results, actual results and status | Included; actual results are limited to tester-reported PASS outcomes |
+| Reproduction steps and screenshots for each failure | Not applicable: no failures reported |
+| Three clearly named best screenshots | Three selected files listed; image content review pending |
+| Overview and exercise balance chart screenshots | Corresponding files listed |
+| Two-account data isolation | PASS reported for TC33–TC35 |
+| README Option A installation | Docker setup reported PASS; fresh installation procedure not documented in supplied results |
+| Documentation-only changes | To be verified in the final Git diff before submission |
+
+## 9. Limitations and Conclusion
+
+All 35 manual test cases were reported as passed, including the core nutrition and exercise workflows, all four Overview filters, and account isolation in both directions. No failures were reported in this run.
+
+The results are based on the tester's submitted statuses. Exact inputs used, detailed actual outputs, numerical accuracy checks, account identifiers, test date, and tested commit were not supplied. The screenshot filenames and non-zero file sizes were reported, but image contents were not independently inspected. These limitations should be considered when interpreting the results. The reported pass rate applies only to the listed manual test cases and is not a guarantee of overall software correctness or security.
+
+The report and screenshot evidence are intended for submission to the `develop` branch through the existing manual QA pull request. Python source files are outside the scope of this QA documentation task.
