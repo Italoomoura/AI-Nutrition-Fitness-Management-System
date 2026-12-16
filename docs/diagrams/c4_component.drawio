@@ -1,2 +1,232 @@
-<?xml version='1.0' encoding='utf-8'?>
-<mxfile host="app.diagrams.net"><diagram name="C4 Phase 1" id="c4phase1"><mxGraphModel grid="1" page="1" pageWidth="1484" pageHeight="1000"><root><mxCell id="0" /><mxCell id="1" parent="0" /><mxCell id="title" value="NutriFit AI | C4 component diagram — Phase 1 terminal MVP" style="text;html=1;align=center;fontSize=23;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="30" y="10" width="1384.74" height="35" as="geometry" /></mxCell><mxCell id="user" value="&lt;b&gt;User&lt;/b&gt;&lt;br&gt;[Person]&lt;br&gt;Enters meals and views results" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e5e7eb;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" vertex="1" parent="1"><mxGeometry x="734.3715" y="111.66199999999999" width="252.294" height="78.75" as="geometry" /></mxCell><mxCell id="main" value="&lt;b&gt;main.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Terminal interface and workflow" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" vertex="1" parent="1"><mxGeometry x="732.1875" y="295.412" width="256.662" height="78.75" as="geometry" /></mxCell><mxCell id="assistant" value="&lt;b&gt;assistant/assistant.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Extracts meal details with AI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" vertex="1" parent="1"><mxGeometry x="363.95775000000003" y="479.162" width="231.8715" height="78.75" as="geometry" /></mxCell><mxCell id="db" value="&lt;b&gt;database/db.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Database queries and setup" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" vertex="1" parent="1"><mxGeometry x="743.8530000000001" y="479.162" width="233.331" height="78.75" as="geometry" /></mxCell><mxCell id="dashboard" value="&lt;b&gt;analytics/dashboard.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Generates dashboard images" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" vertex="1" parent="1"><mxGeometry x="1060.2810000000002" y="479.162" width="242.08800000000002" height="78.75" as="geometry" /></mxCell><mxCell id="etl" value="&lt;b&gt;nutrition/etl.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Food matching and CSV loading" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" vertex="1" parent="1"><mxGeometry x="369.79575000000006" y="662.912" width="263.9595" height="78.75" as="geometry" /></mxCell><mxCell id="config" value="&lt;b&gt;config.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Application settings" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" vertex="1" parent="1"><mxGeometry x="692.0775" y="662.912" width="176.46300000000002" height="78.75" as="geometry" /></mxCell><mxCell id="ai" value="&lt;b&gt;Gemini AI&lt;/b&gt;&lt;br&gt;[External system]&lt;br&gt;Extracts food names and quantities" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8eefb;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" vertex="1" parent="1"><mxGeometry x="30.0" y="662.912" width="281.463" height="78.75" as="geometry" /></mxCell><mxCell id="pg" value="&lt;b&gt;PostgreSQL&lt;/b&gt;&lt;br&gt;[Database]&lt;br&gt;Tables, trigger and procedure" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8eefb;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" vertex="1" parent="1"><mxGeometry x="926.8732500000001" y="662.912" width="240.6285" height="78.75" as="geometry" /></mxCell><mxCell id="csv" value="&lt;b&gt;Food CSV&lt;/b&gt;&lt;br&gt;[Data file]&lt;br&gt;Nutrition reference data" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff0d9;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" vertex="1" parent="1"><mxGeometry x="401.14875" y="846.662" width="201.2535" height="78.75" as="geometry" /></mxCell><mxCell id="png" value="&lt;b&gt;Dashboard PNG&lt;/b&gt;&lt;br&gt;[Output file]&lt;br&gt;Generated charts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff0d9;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" vertex="1" parent="1"><mxGeometry x="1257.24" y="662.912" width="157.5" height="78.75" as="geometry" /></mxCell><mxCell id="e0" value="Uses" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="user" target="main"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e1" value="Processes meals" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="main" target="assistant"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e2" value="Reads / writes" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="main" target="db"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e3" value="Generates charts" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="main" target="dashboard"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e4" value="Matches foods" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="assistant" target="etl"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e5" value="Loads dataset" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="db" target="etl"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e6" value="Reads settings" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="assistant" target="config"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e7" value="Reads settings" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="db" target="config"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e8" value="Reads settings" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="dashboard" target="config"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e9" value="Requests extraction" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="assistant" target="ai"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e10" value="SQL via psycopg" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="db" target="pg"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e11" value="Reads" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="etl" target="csv"><mxGeometry relative="1" as="geometry" /></mxCell><mxCell id="e12" value="Writes" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="dashboard" target="png"><mxGeometry relative="1" as="geometry" /></mxCell></root></mxGraphModel></diagram></mxfile>
+<mxfile host="app.diagrams.net" pages="2">
+  <diagram name="C4 Phase 2" id="c4phase1">
+    <mxGraphModel dx="1500" dy="950" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1484" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=center;fontSize=23;fontStyle=1;" value="NutriFit AI | C4 component diagram — Phase 2 terminal" vertex="1">
+          <mxGeometry height="35" width="1384.74" x="87.94" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="user" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e5e7eb;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;User&lt;/b&gt;&lt;br&gt;[Person]&lt;br&gt;Enters meals and exercises and views results" vertex="1">
+          <mxGeometry height="78.75" width="252.294" x="734.3715" y="111.66199999999999" as="geometry" />
+        </mxCell>
+        <mxCell id="main" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;main.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Terminal interface and workflow" vertex="1">
+          <mxGeometry height="78.75" width="256.662" x="732.1875" y="295.412" as="geometry" />
+        </mxCell>
+        <mxCell id="assistant" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;assistant/assistant.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Extracts meal and exercise details with AI" vertex="1">
+          <mxGeometry height="78.75" width="231.8715" x="363.95775000000003" y="479.162" as="geometry" />
+        </mxCell>
+        <mxCell id="db" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;database/db.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Database queries and setup" vertex="1">
+          <mxGeometry height="78.75" width="233.331" x="743.8530000000001" y="479.162" as="geometry" />
+        </mxCell>
+        <mxCell id="dashboard" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;analytics/dashboard.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Generates dashboard images" vertex="1">
+          <mxGeometry height="78.75" width="242.08800000000002" x="1060.2810000000002" y="479.162" as="geometry" />
+        </mxCell>
+        <mxCell id="etl" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;nutrition/etl.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Food matching and CSV loading" vertex="1">
+          <mxGeometry height="78.75" width="263.9595" x="369.79575000000006" y="662.912" as="geometry" />
+        </mxCell>
+        <mxCell id="config" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;config.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Application settings" vertex="1">
+          <mxGeometry height="78.75" width="176.46300000000002" x="692.0775" y="662.912" as="geometry" />
+        </mxCell>
+        <mxCell id="ai" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8eefb;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;Gemini AI&lt;/b&gt;&lt;br&gt;[External system]&lt;br&gt;Extracts food quantities and exercise details" vertex="1">
+          <mxGeometry height="78.75" width="281.463" x="30" y="662.912" as="geometry" />
+        </mxCell>
+        <mxCell id="pg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8eefb;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;PostgreSQL&lt;/b&gt;&lt;br&gt;[Database]&lt;br&gt;Tables, trigger and procedure" vertex="1">
+          <mxGeometry height="78.75" width="240.6285" x="926.8732500000001" y="662.912" as="geometry" />
+        </mxCell>
+        <mxCell id="csv" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff0d9;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;Food CSV&lt;/b&gt;&lt;br&gt;[Data file]&lt;br&gt;Nutrition reference data" vertex="1">
+          <mxGeometry height="78.75" width="201.2535" x="401.14875" y="846.662" as="geometry" />
+        </mxCell>
+        <mxCell id="png" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff0d9;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;Dashboard PNG&lt;/b&gt;&lt;br&gt;[Output file]&lt;br&gt;Generated charts" vertex="1">
+          <mxGeometry height="78.75" width="157.5" x="1257.24" y="662.912" as="geometry" />
+        </mxCell>
+        <mxCell id="e0" edge="1" parent="1" source="user" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="main" value="Uses">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="main" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="assistant" value="Processes meals and exercises">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="main" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="db" value="Reads / writes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="main" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="dashboard" value="Generates charts">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="assistant" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="etl" value="Matches foods">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="db" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="etl" value="Loads dataset">
+          <mxGeometry relative="1" x="-0.2642" y="4" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="assistant" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="config" value="Reads settings">
+          <mxGeometry relative="1" x="-0.2244" y="-2" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="db" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="config" value="Reads settings">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="dashboard" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="config" value="Reads settings">
+          <mxGeometry relative="1" x="-0.4222" y="2" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="assistant" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="ai" value="Requests extraction">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="db" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="pg" value="SQL via psycopg">
+          <mxGeometry relative="1" x="-0.4133" y="-1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="930" y="588.02" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="etl" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="csv" value="Reads">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="dashboard" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="png" value="Writes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="C4 Phase 2 Dashboard" id="DlP88Q19acKHB4PfJv3B">
+    <mxGraphModel dx="1857" dy="950" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1484" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--0" />
+        <mxCell id="f7TokQlhMeE7dq6-xxy--1" parent="f7TokQlhMeE7dq6-xxy--0" />
+        <mxCell id="f7TokQlhMeE7dq6-xxy--2" parent="f7TokQlhMeE7dq6-xxy--1" style="text;html=1;align=center;fontSize=23;fontStyle=1;" value="NutriFit AI | C4 Component Diagram — Phase 2 Dashboard" vertex="1">
+          <mxGeometry height="35" width="1384.74" x="87.94" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--3" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e5e7eb;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;div&gt;&lt;b&gt;User&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;[Person]&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;Uses web dashboard to log meals, exercises and view progress&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="78.75" width="252.294" x="734.3715" y="111.66199999999999" as="geometry" />
+        </mxCell>
+        <mxCell id="zQJv7JdxjfhCEwUANymp-8" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;edgeStyle=orthogonalEdgeStyle;">
+          <mxGeometry relative="1" x="-0.3753" as="geometry">
+            <mxPoint x="732.19" y="330" as="sourcePoint" />
+            <mxPoint x="20" y="780" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="zQJv7JdxjfhCEwUANymp-11" connectable="0" parent="zQJv7JdxjfhCEwUANymp-8" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;" value="Matches food and calculates nutrients" vertex="1">
+          <mxGeometry relative="1" x="-0.2628" y="-1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--4" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;div&gt;&lt;b&gt;app.py&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;[Streamlit component]&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;Web interface and interactive dashboard&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="78.75" width="256.662" x="732.1875" y="295.412" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--5" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;div&gt;assistant/assistant.py&lt;/div&gt;&lt;div&gt;[Python component]&lt;/div&gt;&lt;div&gt;Extracts meal and exercise details with AI&lt;/div&gt;" vertex="1">
+          <mxGeometry height="78.75" width="231.8715" x="363.95775000000003" y="479.162" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--6" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;div&gt;&lt;b&gt;database/db.py&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;[Python component]&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;Stores and retrieves user, meal and exercise data&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="78.75" width="233.331" x="743.8530000000001" y="479.162" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--7" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;div&gt;&lt;b&gt;analytics/dashboard.py&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;analytics/stats.py&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;[Python components]&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;Dashboard charts and statistical analysis&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="78.75" width="242.08800000000002" x="1060.2810000000002" y="479.162" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--8" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;div&gt;&lt;b&gt;nutrition/etl.py&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;[Python component]&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;Food and exercise matching and nutrient calculations&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="87.09" width="269.8" x="363.96" y="662.91" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--9" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;config.py&lt;/b&gt;&lt;br&gt;[Python component]&lt;br&gt;Application settings" vertex="1">
+          <mxGeometry height="78.75" width="176.46300000000002" x="692.0775" y="662.912" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--10" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8eefb;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;Gemini AI&lt;/b&gt;&lt;br&gt;[External system]&lt;br&gt;Extracts food quantities and exercise details" vertex="1">
+          <mxGeometry height="78.75" width="281.463" x="30" y="662.912" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--11" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8eefb;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;PostgreSQL&lt;/b&gt;&lt;br&gt;[Database]&lt;br&gt;Tables, trigger and procedure" vertex="1">
+          <mxGeometry height="78.75" width="240.6285" x="926.8732500000001" y="662.912" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--12" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff0d9;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;Food CSV&lt;/b&gt;&lt;br&gt;[Data file]&lt;br&gt;Nutrition reference data" vertex="1">
+          <mxGeometry height="78.75" width="201.2535" x="401.14875" y="846.662" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--13" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff0d9;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;b&gt;Dashboard PNG&lt;/b&gt;&lt;br&gt;[Output file]&lt;br&gt;Generated charts" vertex="1">
+          <mxGeometry height="78.75" width="157.5" x="1257.24" y="662.912" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--14" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--3" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--4" value="Uses">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--15" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--4" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--5" value="Processes meals and exercises">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--16" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--4" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--6" value="Reads / writes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--17" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--4" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--7" value="Generates charts">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--18" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--5" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--8" value="Matches foods and exercises">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--19" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--6" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--8" value="Loads dataset">
+          <mxGeometry relative="1" x="-0.2642" y="4" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--20" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--5" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--9" value="Reads settings">
+          <mxGeometry relative="1" x="-0.2244" y="-2" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--21" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--6" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--9" value="Reads settings">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--22" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--7" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--9" value="Reads settings">
+          <mxGeometry relative="1" x="-0.4222" y="2" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--23" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--5" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--10" value="Requests extraction">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--24" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--6" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--11" value="SQL via psycopg">
+          <mxGeometry relative="1" x="-0.2246" y="-2" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="930" y="588.02" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--25" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--8" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--12" value="Reads">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f7TokQlhMeE7dq6-xxy--26" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" source="f7TokQlhMeE7dq6-xxy--7" style="endArrow=block;endFill=1;html=1;strokeColor=#526779;fontSize=10;labelBackgroundColor=#ffffff;" target="f7TokQlhMeE7dq6-xxy--13" value="Writes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="zQJv7JdxjfhCEwUANymp-0" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff0d9;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;div&gt;&lt;b&gt;fitness/exercise_met.csv&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;[Data file]&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;Exercise reference data and MET values&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="78.75" width="256.66" x="760" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="zQJv7JdxjfhCEwUANymp-2" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" style="edgeStyle=none;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;curved=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="zQJv7JdxjfhCEwUANymp-0" value="">
+          <mxGeometry relative="1" width="120" as="geometry">
+            <Array as="points" />
+            <mxPoint x="888.33" y="560" as="sourcePoint" />
+            <mxPoint x="920.52" y="770" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="zQJv7JdxjfhCEwUANymp-7" connectable="0" parent="zQJv7JdxjfhCEwUANymp-2" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;" value="&lt;span style=&quot;font-size: 10px; background-color: rgb(222, 222, 222);&quot;&gt;Loads exercisde data&lt;/span&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.2075" y="2" as="geometry">
+            <mxPoint x="-2" y="99" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="zQJv7JdxjfhCEwUANymp-3" parent="f7TokQlhMeE7dq6-xxy--1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d9f3f0;strokeColor=#37616b;fontColor=#172e42;fontSize=12;" value="&lt;div&gt;&lt;b&gt;nutrition/targets.py&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;[Python component]&lt;/b&gt;&lt;/div&gt;&lt;div&gt;&lt;b&gt;Personalized nutrition targets&lt;/b&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="78.75" width="210" x="1190" y="295.41" as="geometry" />
+        </mxCell>
+        <mxCell id="zQJv7JdxjfhCEwUANymp-4" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" style="edgeStyle=none;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;curved=1;" value="&lt;font color=&quot;#121212&quot;&gt;&lt;span style=&quot;font-size: 10px; background-color: rgb(222, 222, 222);&quot;&gt;Calculates targets&lt;/span&gt;&lt;/font&gt;">
+          <mxGeometry relative="1" width="120" as="geometry">
+            <Array as="points" />
+            <mxPoint x="990" y="330" as="sourcePoint" />
+            <mxPoint x="1190" y="330" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="zQJv7JdxjfhCEwUANymp-10" edge="1" parent="f7TokQlhMeE7dq6-xxy--1" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;fontSize=12;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=8;" value="">
+          <mxGeometry relative="1" width="120" x="-0.2045" as="geometry">
+            <mxPoint x="20" y="780" as="sourcePoint" />
+            <mxPoint x="430" y="750" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
