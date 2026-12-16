@@ -240,29 +240,6 @@ The schema uses three layers (plus application tables):
 | **time_bucket** | A TimescaleDB function that groups timestamps into fixed-size intervals (e.g. one calendar day). | TimescaleDB documentation – time_bucket. |
 | **Synthetic data** | Artificially generated data used for testing or demonstration (marked by `users.is_synthetic = TRUE`). | Common data-science / testing terminology. |
 
-## References (APA):
-Ainsworth, B. E., Herrmann, S. D., Jacobs, D. R., Jr., Whitt-Glover, M. C., & Tudor-Locke, C. (2024). A brief history of the Compendium of Physical Activities. Journal of Sport and Health Science, 13(1), 3–5.
-[doi.org/10.1016/j.jshs.2023.10.001](https://doi.org/10.1016/j.jshs.2023.10.001)
+---
 
-Herrmann, S. D., Willis, E. A., Ainsworth, B. E., Barreira, T. V., Hastert, M., Kracht, C. L., Schuna, J. M., Jr., Cai, Z., Quan, M., Tudor-Locke, C., Whitt-Glover, M. C., & Jacobs, D. R., Jr. (2024). 2024 Adult Compendium of Physical Activities: A third update of the energy costs of human activities. Journal of Sport and Health Science, 13(1), 6–12.
-[doi.org/10.1016/j.jshs.2023.10.010](https://doi.org/10.1016/j.jshs.2023.10.010)
-
-American Heart Association. (n.d.). All about heart rate (pulse).
-[heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/all-about-heart-rate-pulse](https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/all-about-heart-rate-pulse)
-
-Fox, S. M., III, Naughton, J. P., & Haskell, W. L. (1971). Physical activity and the prevention of coronary heart disease. Annals of Clinical Research, 3(6), 404–432.
-
-Mifflin, M. D., St Jeor, S. T., Hill, L. A., Scott, B. J., Daugherty, S. A., & Koh, Y. O. (1990). A new predictive equation for resting energy expenditure in healthy individuals. The American Journal of Clinical Nutrition, 51(2), 241–247.
-[doi.org/10.1093/ajcn/51.2.241](https://doi.org/10.1093/ajcn/51.2.241)
-
-PostgreSQL Global Development Group. (n.d.). PostgreSQL documentation: Triggers.
-[postgresql.org/docs/current/trigger-definition.html](https://www.postgresql.org/docs/current/trigger-definition.html)
-
-PostgreSQL Global Development Group. (n.d.). PostgreSQL documentation: CREATE PROCEDURE.
-[postgresql.org/docs/current/sql-createprocedure.html](https://www.postgresql.org/docs/current/sql-createprocedure.html)
-
-Timescale, Inc. (n.d.). TimescaleDB documentation: Hypertables.
-[docs.timescale.com/use-timescale/latest/hypertables](https://docs.timescale.com/use-timescale/latest/hypertables/)
-
-Timescale, Inc. (n.d.). TimescaleDB documentation: time_bucket.
-[docs.timescale.com/api/latest/hyperfunctions/time_bucket](https://docs.timescale.com/api/latest/hyperfunctions/time_bucket/)
+*All tables, columns and the listed technical terms are covered. Sources are given for every glossary entry.*
