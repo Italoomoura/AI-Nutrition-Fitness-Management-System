@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net">
   <diagram name="Page-1" id="FNgWoNC8goMV9E6CuHuG">
-    <mxGraphModel dx="1696" dy="868" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="1370" dy="868" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -67,17 +67,17 @@
             <mxPoint x="90" y="480" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="1nGQKEeaTeUfLZsV1DMh-21" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Enter meal details" vertex="1">
-          <mxGeometry height="30" width="100" x="120" y="190" as="geometry" />
+        <mxCell id="1nGQKEeaTeUfLZsV1DMh-21" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Enter meal and exercise details" vertex="1">
+          <mxGeometry height="30" width="120" x="110" y="191" as="geometry" />
         </mxCell>
         <mxCell id="1nGQKEeaTeUfLZsV1DMh-22" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Send user input" vertex="1">
           <mxGeometry height="30" width="90" x="310" y="250" as="geometry" />
         </mxCell>
-        <mxCell id="1nGQKEeaTeUfLZsV1DMh-24" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Extract and return JSON" vertex="1">
-          <mxGeometry height="30" width="100" x="310" y="360" as="geometry" />
+        <mxCell id="1nGQKEeaTeUfLZsV1DMh-24" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Return meal and exercise lists (JSON)" vertex="1">
+          <mxGeometry height="30" width="154" x="280" y="361" as="geometry" />
         </mxCell>
-        <mxCell id="1nGQKEeaTeUfLZsV1DMh-26" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Show preview" vertex="1">
-          <mxGeometry height="30" width="60" x="140" y="440" as="geometry" />
+        <mxCell id="1nGQKEeaTeUfLZsV1DMh-26" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Show meal and exercise preview" vertex="1">
+          <mxGeometry height="30" width="130" x="105" y="441" as="geometry" />
         </mxCell>
         <mxCell id="1nGQKEeaTeUfLZsV1DMh-28" edge="1" parent="1" style="endArrow=classic;html=1;rounded=1;strokeColor=#8A94A6;strokeWidth=1.25;fontSize=11;fontColor=#5A626E;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=7;" value="">
           <mxGeometry height="50" relative="1" width="50" x="0.3125" as="geometry">
@@ -96,27 +96,27 @@
         </mxCell>
         <mxCell id="NTINl864feOyEomEA0ev-4" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;rounded=1;strokeColor=#8A94A6;strokeWidth=1.25;fontSize=11;fontColor=#5A626E;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=7;startArrow=open;startFill=0;" value="">
           <mxGeometry height="50" relative="1" width="50" as="geometry">
-            <mxPoint x="260" y="710" as="sourcePoint" />
-            <mxPoint x="670" y="710" as="targetPoint" />
+            <mxPoint x="260" y="784" as="sourcePoint" />
+            <mxPoint x="670" y="784" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="NTINl864feOyEomEA0ev-6" edge="1" parent="1" style="endArrow=open;dashed=1;html=1;rounded=1;strokeColor=#8A94A6;strokeWidth=1.25;fontSize=11;fontColor=#5A626E;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=7;endFill=0;" value="">
           <mxGeometry height="50" relative="1" width="50" as="geometry">
-            <mxPoint x="250" y="770" as="sourcePoint" />
-            <mxPoint x="90" y="770" as="targetPoint" />
+            <mxPoint x="250" y="839" as="sourcePoint" />
+            <mxPoint x="90" y="839" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="NTINl864feOyEomEA0ev-11" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Confirm meal" vertex="1">
-          <mxGeometry height="30" width="60" x="140" y="535" as="geometry" />
+        <mxCell id="NTINl864feOyEomEA0ev-11" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Confirm records" vertex="1">
+          <mxGeometry height="30" width="90" x="125" y="533" as="geometry" />
         </mxCell>
-        <mxCell id="NTINl864feOyEomEA0ev-14" edge="1" parent="1" source="NTINl864feOyEomEA0ev-16" style="endArrow=none;dashed=1;html=1;rounded=1;strokeColor=#8A94A6;strokeWidth=1.25;fontSize=11;fontColor=#5A626E;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=7;endFill=0;" value="">
+        <mxCell id="NTINl864feOyEomEA0ev-14" edge="1" parent="1" source="Wzn3Q0rNZqSAt0BqrfOf-3" style="endArrow=none;dashed=1;html=1;rounded=1;strokeColor=#8A94A6;strokeWidth=1.25;fontSize=11;fontColor=#5A626E;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=7;endFill=0;" value="">
           <mxGeometry height="50" relative="1" width="50" as="geometry">
             <mxPoint x="463.75" y="2260" as="sourcePoint" />
             <mxPoint x="463.75" y="640" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="NTINl864feOyEomEA0ev-13" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Store data (INSERT)" vertex="1">
-          <mxGeometry height="30" width="190" x="370" y="610" as="geometry" />
+        <mxCell id="NTINl864feOyEomEA0ev-13" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="INSERT MEAL staging record" vertex="1">
+          <mxGeometry height="30" width="248" x="341" y="608" as="geometry" />
         </mxCell>
         <mxCell id="NTINl864feOyEomEA0ev-17" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;rounded=1;strokeColor=#8A94A6;strokeWidth=1.25;fontSize=11;fontColor=#5A626E;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=7;endFill=0;" target="NTINl864feOyEomEA0ev-16" value="">
           <mxGeometry height="50" relative="1" width="50" as="geometry">
@@ -125,10 +125,28 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="NTINl864feOyEomEA0ev-16" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Return status" vertex="1">
-          <mxGeometry height="30" width="190" x="370" y="680" as="geometry" />
+          <mxGeometry height="30" width="190" x="370" y="749" as="geometry" />
         </mxCell>
         <mxCell id="NTINl864feOyEomEA0ev-18" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="Display result" vertex="1">
-          <mxGeometry height="30" width="120" x="110" y="740" as="geometry" />
+          <mxGeometry height="30" width="120" x="110" y="807" as="geometry" />
+        </mxCell>
+        <mxCell id="Wzn3Q0rNZqSAt0BqrfOf-4" edge="1" parent="1" source="NTINl864feOyEomEA0ev-16" style="endArrow=none;dashed=1;html=1;rounded=1;strokeColor=#8A94A6;strokeWidth=1.25;fontSize=11;fontColor=#5A626E;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=7;endFill=0;" target="Wzn3Q0rNZqSAt0BqrfOf-3" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="465" y="749" as="sourcePoint" />
+            <mxPoint x="463.75" y="640" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="Wzn3Q0rNZqSAt0BqrfOf-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=16;fontColor=#1B1F24;" value="INSERT EXERCISE staging record" vertex="1">
+          <mxGeometry height="30" width="319" x="305.5" y="683" as="geometry" />
+        </mxCell>
+        <mxCell id="Wzn3Q0rNZqSAt0BqrfOf-6" edge="1" parent="1" style="endArrow=classic;html=1;rounded=1;strokeColor=#8A94A6;strokeWidth=1.25;fontSize=11;fontColor=#5A626E;defaultLabelBackgroundColor=page;labelPadding=0 4;startSize=8;endSize=7;" value="">
+          <mxGeometry height="50" relative="1" width="50" x="-0.5268" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="712" />
+            </Array>
+            <mxPoint x="260" y="712" as="sourcePoint" />
+            <mxPoint x="670" y="712" as="targetPoint" />
+          </mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>
