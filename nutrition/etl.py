@@ -44,17 +44,18 @@ def singularize(word):
     return word
 
 
-def match_food(food_name, dataset):
+def match_food(food_name, dataset, name_key="food_name"):
     """Return the dataset rows that match the name: [] (not found), one row, or several (ambiguous).
 
-    `dataset` is a list of dicts with at least food_id and food_name (CSV rows or database rows).
+    `dataset` is a list of dicts with at least the name column (CSV rows or database rows).
+    name_key is "food_name" for foods and "exercise_name" for exercises (see match_exercise).
     """
     query = normalize(food_name)
     if not query:
         return []
 
     # Priority 1: exact name
-    exact = [row for row in dataset if normalize(row["food_name"]) == query]
+    exact = [row for row in dataset if normalize(row[name_key]) == query]
     if exact:
         return exact
 
@@ -62,10 +63,15 @@ def match_food(food_name, dataset):
     query_tokens = {singularize(w) for w in query.split()}
     matches = []
     for row in dataset:
-        food_tokens = {singularize(w) for w in normalize(row["food_name"]).split()}
+        food_tokens = {singularize(w) for w in normalize(row[name_key]).split()}
         if query_tokens.issubset(food_tokens):
             matches.append(row)
     return matches
+
+
+def match_exercise(exercise_name, exercises):
+    """Same matching rules as match_food, on rows with exercise_id and exercise_name."""
+    return match_food(exercise_name, exercises, name_key="exercise_name")
 
 
 def calculate_nutrients(row, quantity_g):
@@ -78,3 +84,11 @@ def calculate_nutrients(row, quantity_g):
         field: (Decimal(str(row[field])) * factor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         for field in NUTRIENT_FIELDS
     }
+
+
+def calculate_burned(met_value, weight_kg, duration_min):
+    """Reference calculation: kcal = MET x weight (kg) x duration (min) / 60, 2 decimals, half up."""
+    met, weight, minutes = Decimal(str(met_value)), Decimal(str(weight_kg)), Decimal(str(duration_min))
+    if met <= 0 or weight <= 0 or minutes <= 0:
+        raise ValueError("MET, weight and duration must be positive.")
+    return (met * weight * minutes / Decimal(60)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

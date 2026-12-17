@@ -1,0 +1,25 @@
+# PostgreSQL with the TimescaleDB extension for local development (T30). See "Database" in README.md.
+#   docker compose up -d      start the database
+#   docker compose down       stop it (data is kept);  docker compose down -v  also deletes the data
+services:
+  db:
+    image: timescale/timescaledb:latest-pg18
+    container_name: nutrifit-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your .env file (the same password as in DATABASE_URL)}
+      POSTGRES_DB: nutrition
+      PGDATA: /pgdata
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - nutrifit-pgdata:/pgdata
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d nutrition"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  nutrifit-pgdata:

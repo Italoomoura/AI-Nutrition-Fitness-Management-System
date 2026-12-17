@@ -1,0 +1,32 @@
+graph LR
+    User((User))
+    AI((Gemini AI))
+
+    subgraph Application
+        UC1[Register / Log in]
+        UC2[Manage Profile & Goal]
+        UC3[Log Meal or Exercise]
+        UC4[View Dashboard & History]
+        UC5[Ask What-if Questions]
+        UC6[Get AI Recommendations]
+        UC7[View Heart Rate Analytics]
+        UC8[Compare with Similar Users]
+        UC9[Log Weight]
+    end
+
+    User --> UC1
+    User --> UC2
+    User --> UC3
+    User --> UC4
+    User --> UC5
+    User --> UC6
+    User --> UC7
+    User --> UC8
+    User --> UC9
+
+    UC3 -.-> AI
+    UC5 -.-> AI
+    UC6 -.-> AI
+
+    style User fill:#f9f,stroke:#333
+    style AI fill:#bbf,stroke:#333

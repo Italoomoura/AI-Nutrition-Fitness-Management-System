@@ -1,0 +1,20 @@
+sequenceDiagram
+    actor User
+    participant App as Application
+    participant AI as Gemini AI
+    participant Staging as staging_records
+    participant Trigger as Trigger + Procedure
+    participant Integration as integration_meals
+    participant Dashboard as Dashboard / Views
+
+    User->>App: Describe meal (plain text)
+    App->>AI: Send text + extraction prompt
+    AI-->>App: JSON with food names + quantities
+    App->>User: Show matches, ask for missing grams
+    User->>App: Confirm
+    App->>Staging: INSERT approved payload
+    Staging->>Trigger: AFTER INSERT trigger fires
+    Trigger->>Integration: Calculate nutrients, INSERT rows
+    Integration-->>App: Rows available
+    App->>Dashboard: Query presentation views
+    Dashboard-->>User: Updated charts and history 

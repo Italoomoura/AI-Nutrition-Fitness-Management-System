@@ -1,0 +1,14 @@
+# Optional packages for the forecast (T36 spike, T37). The normal application does NOT need them.
+#
+# Install order (details and first-run steps: docs/tabpfn_notes.md):
+#   1. CPU build of PyTorch first (saves several GB; PyTorch 2.5 or newer is needed):
+#        python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   2. then this file:
+#        python -m pip install -r requirements-ml.txt
+#   3. check it:  python -m prediction.tabpfn_spike
+#
+# The TabPFN-3 weights are released under a non-commercial license (fine for this course). The first run asks you to
+# accept it (browser login).
+tabpfn>=10,<11
+# tabpfn 10.4.0 cannot be imported with scikit-learn 1.10.0 (ImportError: cannot import name 'is_pandas_df'); found in T36.
+scikit-learn>=1.2,<1.10
