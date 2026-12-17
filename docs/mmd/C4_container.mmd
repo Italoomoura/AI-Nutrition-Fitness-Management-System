@@ -1,0 +1,20 @@
+C4Container
+    title NutriFit AI – Container Diagram
+
+    Person(user, "User", "Logs meals, exercise and weight; views dashboard")
+
+    Container(web, "Streamlit Web App", "Python, Streamlit", "Interactive UI")
+    Container(term, "Terminal App", "Python", "CLI version")
+    Container(ai, "Gemini AI", "Google AI Studio", "Extraction, /ask, /recommend")
+    ContainerDb(db, "PostgreSQL", "PostgreSQL + optional TimescaleDB", "All layers and views")
+
+    Rel(user, web, "Uses", "Browser")
+    Rel(user, term, "Uses", "CLI")
+
+    Rel(web, ai, "Calls", "HTTPS")
+    Rel(term, ai, "Calls", "HTTPS")
+
+    Rel(web, db, "Reads/writes", "SQL")
+    Rel(term, db, "Reads/writes", "SQL")
+
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
