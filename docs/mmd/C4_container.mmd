@@ -5,7 +5,7 @@ C4Container
 
     Container(web, "Streamlit Web App", "Python, Streamlit", "Interactive UI")
     Container(term, "Terminal App", "Python", "CLI version")
-    Container(ai, "Gemini AI", "Google AI Studio", "Extraction, /ask, /recommend")
+    System_Ext(ai, "Gemini AI", "Extraction, /ask, /recommend")
     ContainerDb(db, "PostgreSQL", "PostgreSQL + optional TimescaleDB", "All layers and views")
 
     Rel(user, web, "Uses", "Browser")
