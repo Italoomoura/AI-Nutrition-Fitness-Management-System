@@ -11,6 +11,7 @@ validated; invalid JSON, a wrong type or an impossible number gives a friendly m
 """
 import json
 import re
+from dataclasses import dataclass
 from datetime import timedelta
 
 from analytics import stats
@@ -155,6 +156,65 @@ def _model_line(result):
     return f"{text} ({result.label})"
 
 
+@dataclass(frozen=True)
+class Scenario:
+    """One what-if situation with every number the estimate needs (made by build_scenario, shared by /ask and the web page)."""
+    kcal: float                 # calories eaten per day
+    from_input: bool            # True when the calories were given (question or form), False when they are the average of the habits
+    minutes: float              # extra exercise minutes per day
+    extra_kcal: float           # kcal per day burned by those extra minutes
+    habits: dict                # recent_habits(...)
+    formula: object             # goal_eta.GoalEta: the answer of the plain formula (T35)
+
+
+def profile_problem(profile):
+    """The friendly message when the profile cannot be used for a goal estimate, otherwise None."""
+    if profile["target_weight_kg"] is None:
+        return NO_TARGET_MESSAGE
+    if profile["weight_kg"] is None:
+        return NO_WEIGHT_MESSAGE
+    if targets.maintenance_kcal(profile) is None:
+        return INCOMPLETE_MESSAGE
+    return None
+
+
+def build_scenario(conn, user_id, profile, daily_kcal=None, extra_minutes=None, today=None):
+    """Fill what is missing from the last 14 days and calculate the formula. Returns (Scenario, None) or (None, friendly message).
+
+    daily_kcal / extra_minutes are numbers already checked (None = not given). The AI is not involved here: /ask gets the numbers from the
+    AI (validated by parse_params), the web form gets them from two number fields."""
+    problem = profile_problem(profile)
+    if problem:
+        return None, problem
+    habits = recent_habits(conn, user_id, today)
+    kcal = daily_kcal if daily_kcal is not None else habits["avg_kcal"]
+    if kcal is None:
+        return None, NO_HABITS_MESSAGE
+    minutes = extra_minutes or 0.0
+    extra_kcal = extra_exercise_kcal(profile["weight_kg"], minutes)
+    # The formula counts only the extra exercise: the logged exercise is already inside the activity level of the profile.
+    formula = goal_eta.goal_eta_for_profile(profile, kcal, extra_kcal)
+    return Scenario(kcal, daily_kcal is not None, minutes, extra_kcal, habits, formula), None
+
+
+def assumptions_line(profile, scenario, source="your question"):
+    kcal, minutes = scenario.kcal, scenario.minutes
+    eaten_text = (f"{kcal:g} kcal a day (from {source})" if scenario.from_input
+                  else f"{kcal:.0f} kcal a day (your average of {scenario.habits['days_logged']} logged days in the last {HABIT_DAYS})")
+    exercise_text = (f"{minutes:g} extra minutes of exercise a day (about {scenario.extra_kcal:.0f} kcal, moderate effort)"
+                     if minutes else "no extra exercise")
+    return (f"Assumptions: weight {float(profile['weight_kg']):g} kg, target {float(profile['target_weight_kg']):g} kg, "
+            f"eating {eaten_text}, {exercise_text}.")
+
+
+def model_forecast(conn, profile, scenario, say, model_loader=None):
+    """The model estimate (forecast.ForecastResult) for the scenario, or raises ModelUnavailable (the message is safe to show).
+
+    The model was trained with the average burned of the last 14 days, so it gets the logged average plus the extra exercise."""
+    regressor = (model_loader or load_model)(conn, say)
+    return forecast.predict_weeks_to_goal(regressor, profile, scenario.kcal, scenario.habits["avg_burned"] + scenario.extra_kcal)
+
+
 def answer(conn, user_id, question, say, llm=None, model_loader=None, today=None):
     """/ask <question>. Prints the answer (or a friendly message) with `say`; never raises for a bad AI answer.
     llm(question) -> raw JSON string and model_loader(conn, say) -> fitted regressor can be replaced (tests use fakes)."""
@@ -169,14 +229,9 @@ def answer(conn, user_id, question, say, llm=None, model_loader=None, today=None
         return
 
     profile = db.get_profile(conn, user_id)
-    if profile["target_weight_kg"] is None:
-        say(NO_TARGET_MESSAGE)
-        return
-    if profile["weight_kg"] is None:
-        say(NO_WEIGHT_MESSAGE)
-        return
-    if targets.maintenance_kcal(profile) is None:
-        say(INCOMPLETE_MESSAGE)
+    problem = profile_problem(profile)
+    if problem:
+        say(problem)
         return
 
     try:
@@ -188,32 +243,15 @@ def answer(conn, user_id, question, say, llm=None, model_loader=None, today=None
         say(UNKNOWN_MESSAGE)
         return
 
-    habits = recent_habits(conn, user_id, today)
-    kcal, from_question = params["daily_kcal"], params["daily_kcal"] is not None
-    if kcal is None:
-        kcal = habits["avg_kcal"]
-    if kcal is None:
-        say(NO_HABITS_MESSAGE)
+    scenario, problem = build_scenario(conn, user_id, profile, params["daily_kcal"], params["extra_exercise_min_per_day"], today)
+    if problem:
+        say(problem)
         return
-    minutes = params["extra_exercise_min_per_day"] or 0.0
-    extra_kcal = extra_exercise_kcal(profile["weight_kg"], minutes)
-
-    eaten_text = (f"{kcal:g} kcal a day (from your question)" if from_question
-                  else f"{kcal:.0f} kcal a day (your average of {habits['days_logged']} logged days in the last {HABIT_DAYS})")
-    exercise_text = (f"{minutes:g} extra minutes of exercise a day (about {extra_kcal:.0f} kcal, moderate effort)"
-                     if minutes else "no extra exercise")
-    say(f"Assumptions: weight {float(profile['weight_kg']):g} kg, target {float(profile['target_weight_kg']):g} kg, "
-        f"eating {eaten_text}, {exercise_text}.")
-
-    # The formula counts only the extra exercise: the logged exercise is already inside the activity level of the profile.
-    formula = goal_eta.goal_eta_for_profile(profile, kcal, extra_kcal)
-    say("Estimate (formula): " + goal_eta.format_goal_eta(formula))
-
-    # The model was trained with the average burned of the last 14 days, so it gets the logged average plus the extra exercise.
+    say(assumptions_line(profile, scenario))
+    say("Estimate (formula): " + goal_eta.format_goal_eta(scenario.formula))
     try:
-        regressor = model_loader(conn, say)
+        result = model_forecast(conn, profile, scenario, say, model_loader)
     except ModelUnavailable as error:
         say(f"Estimate (model): not available ({error}).")
         return
-    say("Estimate (model): " + _model_line(
-        forecast.predict_weeks_to_goal(regressor, profile, kcal, habits["avg_burned"] + extra_kcal)))
+    say("Estimate (model): " + _model_line(result))

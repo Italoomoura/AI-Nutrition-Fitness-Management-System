@@ -21,9 +21,10 @@ These are general statistics of the people in this database, not medical advice 
 from dataclasses import dataclass, field
 from datetime import timedelta
 
+import config
 from analytics import stats
 
-TIME_ZONE = "Europe/Berlin"
+TIME_ZONE = config.TIMEZONE            # Europe/Berlin by default
 WEEKS = 8
 PERIOD_DAYS = WEEKS * 7
 MIN_SIMILAR_USERS = 30                  # other similar users with a value, needed to show a measure

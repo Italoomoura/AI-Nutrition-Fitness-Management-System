@@ -3,4 +3,6 @@ output/
 __pycache__/
 *.pyc
 .pytest_cache/
-nutrition/food_nutrition.csv
+venv/
+.venv/
+gitleaks-report.json

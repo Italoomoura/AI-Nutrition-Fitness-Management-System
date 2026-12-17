@@ -1,0 +1,7 @@
+Backup of a step of docs/demo_script.md, recorded by `python -m tests.demo_rehearsal --save-backup docs/demo_backup` on 2026-12-15.
+The numbers are the real calculations of the system; the AI answer was a stand-in. Show it only if the AI is down.
+
+> /ask If I eat 1800 kcal a day and do 30 extra minutes of exercise a day, when will I reach my target weight?
+Assumptions: weight 87.9 kg, target 85.2 kg, eating 1800 kcal a day (from your question), 30 extra minutes of exercise a day (about 220 kcal, moderate effort).
+Estimate (formula): About 2 weeks to reach your target weight if you keep this intake. (general estimate, not medical advice)
+Estimate (model): not available (TabPFN is not installed (it is optional, see the README)).

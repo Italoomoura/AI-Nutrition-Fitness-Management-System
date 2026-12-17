@@ -36,7 +36,7 @@ import config
 from analytics import stats
 
 TABLE = "integration_heart_rate_readings"
-TIME_ZONE = "Europe/Berlin"
+TIME_ZONE = config.TIMEZONE            # Europe/Berlin by default
 PERIOD_DAYS = 7
 MAX_GAP_MINUTES = 5                    # one reading never counts for more than this
 LABEL = "general estimate, not medical advice"

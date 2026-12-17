@@ -221,11 +221,18 @@ def log_weight(conn, user_id, kg, day=None):
     return kg
 
 
-def get_weights(conn, user_id):
-    """All weights of the user, oldest first."""
+def get_weights(conn, user_id, limit=None):
+    """The weights of the user, oldest first. With `limit`, only the latest `limit` weights (still oldest first)."""
+    if limit is None:
+        return conn.execute(
+            "SELECT logged_on, weight_kg FROM integration_weight_log WHERE user_id = %s ORDER BY logged_on",
+            (user_id,),
+        ).fetchall()
     return conn.execute(
-        "SELECT logged_on, weight_kg FROM integration_weight_log WHERE user_id = %s ORDER BY logged_on",
-        (user_id,),
+        """SELECT logged_on, weight_kg FROM (
+               SELECT logged_on, weight_kg FROM integration_weight_log WHERE user_id = %s ORDER BY logged_on DESC LIMIT %s
+           ) latest ORDER BY logged_on""",
+        (user_id, int(limit)),
     ).fetchall()
 
 
@@ -281,21 +288,33 @@ def get_entries_for_dashboard(conn, user_id):
     ).fetchall()
 
 
+def get_daily_balance(conn, user_id, first_day, last_day):
+    """Daily calories in and out and exercise minutes from the view presentation_daily_balance (days in Europe/Berlin).
+
+    Only days with a meal or an exercise have a row; dashboard.daily_balance_from_view fills the other days with zeros."""
+    return conn.execute(
+        """SELECT day, calories_in, calories_out, exercise_min FROM presentation_daily_balance
+           WHERE user_id = %s AND day BETWEEN %s AND %s ORDER BY day""",
+        (user_id, first_day, last_day),
+    ).fetchall()
+
+
 def get_habit_totals(conn, user_id, first_day, last_day):
-    """The recent habits of one user, by day in Europe/Berlin (both days included).
+    """The recent habits of one user, by day in config.TIMEZONE, Europe/Berlin by default (both days included).
 
     Returns (eaten, burned): eaten = the kcal of every day that has meals (a list of floats), burned = the total kcal of all
     exercises in the period (a float, 0.0 when there are none).
     """
-    day = "(consumed_at AT TIME ZONE 'Europe/Berlin')::date"
     eaten = conn.execute(
-        f"SELECT SUM(calories_kcal) AS kcal FROM integration_meals WHERE user_id = %s AND {day} BETWEEN %s AND %s GROUP BY {day}",
-        (user_id, first_day, last_day),
+        """SELECT SUM(kcal) AS kcal FROM (
+               SELECT calories_kcal AS kcal, (consumed_at AT TIME ZONE %s)::date AS day FROM integration_meals WHERE user_id = %s
+           ) meals WHERE day BETWEEN %s AND %s GROUP BY day""",
+        (config.TIMEZONE, user_id, first_day, last_day),
     ).fetchall()
     burned = conn.execute(
         """SELECT COALESCE(SUM(calories_burned_kcal), 0) AS kcal FROM integration_exercises
-           WHERE user_id = %s AND (performed_at AT TIME ZONE 'Europe/Berlin')::date BETWEEN %s AND %s""",
-        (user_id, first_day, last_day),
+           WHERE user_id = %s AND (performed_at AT TIME ZONE %s)::date BETWEEN %s AND %s""",
+        (user_id, config.TIMEZONE, first_day, last_day),
     ).fetchone()
     return [float(row["kcal"]) for row in eaten], float(burned["kcal"])
 
